@@ -35,6 +35,10 @@ shapes fall over first. Two specific distortions to keep in mind:
 - Subscribers are Python threads. At 1000 subscribers the harness itself is a
   plausible latency bottleneck, so high delivery latency at high fan-out is an
   upper bound on Materialize's contribution, not a measurement of it.
+- The subscription sweep was first run against a serving cluster carrying no
+  indexes, which is a misconfiguration rather than a baseline. Both sets of
+  numbers are kept below, because the difference between them is the most
+  useful thing this benchmark found.
 
 Delivery latency also has a floor that has nothing to do with the dataflow:
 `default_timestamp_interval` is 1 s, so a table write is timestamped at a tick
@@ -140,10 +144,13 @@ hierarchy of reductions over the whole input, and that hierarchy is the
 memory. `LIMIT INPUT GROUP SIZE` (set here to the true group size) tunes the
 number of levels, not the existence of them.
 
-### Permission scopes are cheap; per-user ACLs are not
+### One view holding every user's feed is the most expensive variant
 
 `acl_topk_per_user` maintains all 10,000 users' personalized top-100 feeds in
-one view. It is the most expensive variant on every axis: 32.6 s to hydrate,
+one view. (This is the *view* phase's verdict on ACL personalization. The
+subscription phase asks the same question with one dataflow per user and gets
+a different answer once the join inputs are indexed; see "The cost per
+subscriber depends on what the cluster lets it share".) It is the most expensive variant on every axis: 32.6 s to hydrate,
 30.4 s to rebuild, 496 MiB of arrangements, 1246 MiB idle. And its
 amplification is exactly 10.0 output rows per input row — 5 users per issue
 times one insertion and one retraction each. That number is the ACL fan-out,
@@ -175,6 +182,11 @@ workspaces instead of 10,000, so the per-workspace Top-K discriminates. Each
 form starts with a zero-subscriber run under the same write load, and the
 sweep stops at the first count where not every subscriber comes up. Write load
 10 rows/s, 20 s windows.
+
+The table below is the **unindexed serving cluster**, which is how this sweep
+was first run and which turns out to be the wrong way to run it. The section
+after it reruns the two personalized forms with the join inputs indexed, and
+that is the configuration to read for the architectural question.
 
 | form | N | dataflows | startup s | peak MiB | idle MiB | KiB/subscriber | cluster CPU | envd CPU | shared view lag max ms |
 |---|---|---|---|---|---|---|---|---|---|
@@ -213,39 +225,63 @@ Installing them is cheap: a thousand subscriptions came up in 6 to 9.4 seconds
 across all four forms, and startup per subscriber stayed flat (p99 0.71 s at
 N=1000 for `direct`).
 
-### The cost per subscriber is the whole story
+### The cost per subscriber depends on what the cluster lets it share
 
-- Sharing a maintained collection: **~1.2 MiB per subscriber** on the cluster
-  and ~0.36 MiB in environmentd (`direct`).
-- Filtering a maintained collection: **~1.0 MiB per subscriber**
-  (`workspace_filter`). A `WHERE workspace_id = k` on top of a shared feed is
-  no more expensive than reading the feed.
-- A per-user Top-K over reusable workspace-scoped candidates:
-  **~2.7 MiB per subscriber** (`membership_topk`). A thousand personalized
-  feeds fit in 4.8 GiB on one four-worker cluster.
-- An arbitrary issue-level ACL joined before the Top-K: **~180-270 MiB per
-  subscriber** (`acl_topk`). Ten subscribers took the replica to 3.1 GiB. At
-  a hundred, the cluster exhausted the machine's 15.7 GiB and the measurement
-  never completed; the run was killed after fifteen minutes of thrashing.
+The first pass of this sweep ran against a serving cluster with **no indexes
+on it**, and produced a cliff: `acl_topk` cost 180-270 MiB per subscriber, ten
+subscribers took the replica to 3.1 GiB, and a hundred exhausted the machine's
+15.7 GiB without completing. That number was a property of the harness, not of
+Materialize. Without an index, each subscriber's dataflow has to build its own
+arrangement of `issues` to join against, so a thousand subscribers meant a
+thousand copies of a million rows.
 
-That is a factor of roughly 150 between the reusable-scope design and the
-arbitrary-ACL design, and it is not a tuning difference. Each `acl_topk`
-subscriber's dataflow joins `issues` to `issue_acl` for its own user, so each
-one arranges its own slice of a 1M-row and a 5M-row relation. Nothing is
-shared, because nothing *can* be shared: the ACL predicate has to run below
-the Top-K, so the Top-K is per user, and so is everything under it.
+Indexing the relations the subscriber queries join, on the serving cluster
+(`issues (id)` and `issue_acl (user_id)`, 7.7 s to build between them), lets every
+subscriber dataflow import one shared arrangement and keep only its own Top-K
+state. The same sweep then looks like this:
 
-The candidate-reduction argument is what rescues the middle case. Because an
-issue ranked below 100 in its own workspace cannot rank in a user's global top
-100, a user in five workspaces needs at most 500 candidates, and those
-candidates come from a view every user shares. The measurement says that
-reduction is worth about two orders of magnitude per subscriber.
+| form | N | per subscriber, no serving index | per subscriber, indexed |
+|---|---|---|---|
+| `acl_topk` | 1 | 268.5 MiB | 67.8 MiB |
+| `acl_topk` | 10 | 179.7 MiB | 11.8 MiB |
+| `acl_topk` | 100 | *machine exhausted, did not complete* | 5.7 MiB |
+| `acl_topk` | 1000 | — | 3.9 MiB |
+| `membership_topk` | 1 | 78.6 MiB | 60.4 MiB |
+| `membership_topk` | 10 | 15.3 MiB | 18.4 MiB |
+| `membership_topk` | 100 | 10.1 MiB | 11.4 MiB |
+| `membership_topk` | 1000 | 2.7 MiB | 3.6 MiB |
+
+Per subscriber is `(peak - idle) / N` within each measurement, so at N of 1 and
+10 it is mostly fixed cost and RSS noise; the marginal cost is what the large-N
+rows show.
+
+Two things to read out of this. First, **a thousand per-user Top-Ks behind an
+arbitrary issue-level ACL run on one four-worker replica at about 3.9 MiB
+each**, 5.1 GiB in total, installed in 6.7 s. The permission model that was
+supposed to be the cliff is within 10% of the one that was supposed to be
+affordable.
+
+Second, the shape of the curve is the diagnostic. Indexed, per-subscriber cost
+*falls* as the fleet grows (67.8 → 11.8 → 5.7 → 3.9 MiB): a fixed cost
+amortizing over a shared arrangement. Unindexed, it does not fall (268 → 180
+MiB): every subscriber is paying for its own copy. If you are sizing a fleet
+of subscriptions and the per-subscriber number is not dropping with N, you have
+a missing index, not a scaling limit.
+
+`membership_topk` barely moved, which is the control that makes the story
+coherent: it joins a small maintained view to a 50k-row memberships table, so
+there was never a large arrangement to duplicate. It came out slightly worse
+indexed, because the cluster now also maintains indexes over the 1M-row and
+5M-row relations it does not need.
 
 ### Freshness degrades before memory does
 
 At a thousand subscribers the shared view's own materialization lag went to
 3.5 s (`direct`), 8.5 s (`workspace_filter`), and 9.4 s (`membership_topk`),
-from single-digit milliseconds at zero. Subscriber sinks run on the same
+from single-digit milliseconds at zero. On the indexed rerun
+`membership_topk` reached 19 s, worse rather than better: the indexes that
+made the ACL form affordable are two more materializations for the same four
+workers to tick. Subscriber sinks run on the same
 cluster as the view they read, and a thousand of them are enough to stop that
 cluster keeping its view fresh, at 0.73-0.89 cores of a four-worker replica
 and well before memory becomes the limit. Anyone planning to attach thousands
@@ -280,18 +316,34 @@ writes/s anyway, so where the real ceiling sits is a question for real
 hardware.
 
 **Can it maintain thousands of permission-specific versions of that feed?**
-That depends entirely on whether the permission model has reusable scopes. A
-thousand per-user Top-Ks over shared workspace-scoped candidates cost about
-2.7 MiB each and come up in under ten seconds. A thousand per-user Top-Ks
-behind an arbitrary issue-level ACL would need on the order of 200 GiB, and
-the hundred-subscriber point exhausted a 16 GiB machine. Between those two
-sits the same distinction the SQL makes: what can be computed once for many
-users, and what cannot.
+Yes, with one condition, and the condition is not the one this report first
+concluded. A thousand per-user Top-Ks over reusable workspace-scoped
+candidates cost about 3.6 MiB each. A thousand per-user Top-Ks behind an
+arbitrary issue-level ACL cost about 3.9 MiB each. Both come up in under seven
+seconds and fit on one four-worker replica.
 
-The practical shape that follows: maintain shared, scope-keyed feeds in
-Materialize; let subscribers combine and re-rank a bounded candidate set;
-and if the permission model is genuinely per-row-per-user, expect to solve it
-outside the maintained view rather than by adding one dataflow per user.
+The condition is that the relations those per-user queries join must be
+indexed **on the cluster serving the subscriptions**. Without that, every
+subscriber builds its own arrangement of whatever it joins, and the arbitrary
+ACL design costs 180-270 MiB per subscriber instead of 3.9 MiB — a fifty-fold
+difference that looks exactly like an architectural limit and is not one. The
+first pass of this benchmark made that mistake and reported the cliff as a
+finding.
+
+So the reusable-scope design is not required for feasibility here, though it
+remains the better choice for other reasons: it keeps the candidate set
+bounded, it is unaffected by how the ACL is shaped, and it does not require a
+5M-row ACL arrangement resident on the serving cluster.
+
+What does limit the fan-out on this box is freshness, not memory. A thousand
+subscribers put the shared view 9-19 s behind at 1.8-1.9 cores of a
+four-worker replica, and no form got close to exhausting memory once the
+indexes were there.
+
+The practical shape that follows: maintain shared, scope-keyed feeds; index
+the relations subscriber queries join, on the cluster that serves them; put
+the subscriptions on a cluster that is not the one maintaining the feed; and
+watch the feed's own materialization lag rather than the subscribers'.
 
 ## Follow-ups
 
@@ -305,6 +357,8 @@ outside the maintained view rather than by adding one dataflow per user.
   row, so delivery latency stays measurable past a few hundred subscribers.
 - Sweep the subscriber fleet against a cluster that does not maintain the
   feed, to separate sink cost from the freshness degradation seen here.
+- Push the ACL fan-out past a thousand subscribers now that the indexed
+  configuration makes it cheap, to find where it actually stops.
 
 ## References
 
@@ -313,6 +367,8 @@ outside the maintained view rather than by adding one dataflow per user.
 - Raw results, including the optimized plan of every variant:
   [`view_phase.json`](./static/20260827_feed_benchmark_first_numbers/view_phase.json)
   and
-  [`subscription_phase.json`](./static/20260827_feed_benchmark_first_numbers/subscription_phase.json).
+  [`subscription_phase.json`](./static/20260827_feed_benchmark_first_numbers/subscription_phase.json)
+  (unindexed serving cluster), and
+  [`subscription_phase_indexed.json`](./static/20260827_feed_benchmark_first_numbers/subscription_phase_indexed.json).
   Render either as the tables above with
   `bin/mzcompose --find feed-benchmark run default --summarize <file>`.

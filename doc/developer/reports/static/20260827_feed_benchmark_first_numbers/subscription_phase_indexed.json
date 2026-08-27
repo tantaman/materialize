@@ -1,0 +1,1010 @@
+{
+  "config": {
+    "issues": 1000000,
+    "authors": 100000,
+    "tags": 500,
+    "tags_per_issue": 5,
+    "workspaces": 1000,
+    "users": 10000,
+    "workspaces_per_user": 5,
+    "acl_per_issue": 5,
+    "topk": 100,
+    "chunk": 250000,
+    "cluster_size": "scale=1,workers=4,mem=8GiB",
+    "writer_cluster_size": "scale=1,workers=2,mem=4GiB",
+    "phases": [
+      "subscription"
+    ],
+    "variants": [
+      "topk_ids",
+      "topk_then_enrich",
+      "enrich_then_topk",
+      "topk_per_workspace",
+      "acl_topk_per_user"
+    ],
+    "forms": [
+      "acl_topk",
+      "membership_topk"
+    ],
+    "write_rates": [
+      100,
+      1000
+    ],
+    "subscriber_counts": [
+      1,
+      10,
+      100,
+      1000
+    ],
+    "subscriber_write_rate": 10,
+    "subscriber_snapshot": false,
+    "serving_indexes": true,
+    "subscriber_ready_timeout": 120.0,
+    "subscriber_wave": 100,
+    "writers": 2,
+    "load_seconds": 20.0,
+    "settle": 5.0,
+    "sample_interval": 1.0,
+    "hydration_timeout": 1800.0,
+    "measure_restart": true,
+    "keep_views": false,
+    "skip_load": false,
+    "timestamp_interval": "1s",
+    "record": "subscription_phase_indexed.json",
+    "summarize": null
+  },
+  "scale": {
+    "issues": 1000000,
+    "authors": 100000,
+    "tags": 500,
+    "tags_per_issue": 5,
+    "workspaces": 1000,
+    "users": 10000,
+    "workspaces_per_user": 5,
+    "acl_per_issue": 5,
+    "topk": 100
+  },
+  "environment": {
+    "mz_version": "v26.40.0-dev.0 (ad062d00d)",
+    "cluster_size": "scale=1,workers=4,mem=8GiB",
+    "cpus": 4
+  },
+  "records": [
+    {
+      "phase": "subscription",
+      "form": "acl_topk",
+      "question": "N per-user subscriptions each joining an arbitrary ACL before its Top-K.",
+      "subscribers": 0,
+      "idle_memory_bytes": {
+        "environmentd": 539582464,
+        "cluster": 1052110848
+      },
+      "startup_wall_s": 0.0,
+      "startup_memory": {
+        "samples": 1,
+        "window_s": 0.0,
+        "environmentd_peak_bytes": 539582464,
+        "environmentd_final_bytes": 539582464,
+        "clusterd_total_peak_bytes": 2580680704,
+        "clusterd_total_final_bytes": 2580680704,
+        "cluster_peak_bytes": 1052110848,
+        "cluster_final_bytes": 1052110848,
+        "cluster_cpu_seconds": 0.0,
+        "environmentd_cpu_seconds": 0.0,
+        "cluster_cpu_utilization": null
+      },
+      "write": {
+        "target_rows_per_second": 10,
+        "achieved_rows_per_second": 10.0,
+        "rows_written": 200,
+        "statements": 200,
+        "batch_rows": 1,
+        "statement_ms": {
+          "count": 200,
+          "min": 18.31221580505371,
+          "p50": 43.06960105895996,
+          "p95": 78.5512924194336,
+          "p99": 101.43685340881348,
+          "max": 126.83868408203125,
+          "mean": 46.514819860458374
+        },
+        "errors": [],
+        "error_count": 0
+      },
+      "lag": {
+        "lag_max_ms": null,
+        "lag_final_ms": null,
+        "lag_slope_ms_per_s": 0.0,
+        "sample_errors": []
+      },
+      "memory": {
+        "samples": 12,
+        "window_s": 24.07,
+        "environmentd_peak_bytes": 548401152,
+        "environmentd_final_bytes": 548401152,
+        "clusterd_total_peak_bytes": 2532323328,
+        "clusterd_total_final_bytes": 2330763264,
+        "cluster_peak_bytes": 998830080,
+        "cluster_final_bytes": 778670080,
+        "cluster_cpu_seconds": 5.67,
+        "environmentd_cpu_seconds": 5.34,
+        "cluster_cpu_utilization": 0.236
+      },
+      "fleet": {
+        "requested": 0,
+        "ready": 0,
+        "harness_limited": false,
+        "failed": 0,
+        "failure_examples": [],
+        "startup_wall_s": 0.0,
+        "startup_per_subscriber_s": {
+          "count": 0
+        },
+        "delivery_latency_ms": {
+          "count": 0
+        },
+        "rows_delivered": 0,
+        "inserts": 0,
+        "retracts": 0
+      },
+      "dataflows": 8,
+      "rows_per_subscriber_per_write": null,
+      "cluster_bytes_per_subscriber": null,
+      "envd_bytes_per_subscriber": null,
+      "cluster_cpu_seconds_per_subscriber": null,
+      "quiesce_s": 0.0
+    },
+    {
+      "phase": "subscription",
+      "form": "acl_topk",
+      "question": "N per-user subscriptions each joining an arbitrary ACL before its Top-K.",
+      "subscribers": 1,
+      "idle_memory_bytes": {
+        "environmentd": 543432704,
+        "cluster": 762032128
+      },
+      "startup_wall_s": 0.03,
+      "startup_memory": {
+        "samples": 1,
+        "window_s": 0.0,
+        "environmentd_peak_bytes": 543432704,
+        "environmentd_final_bytes": 543432704,
+        "clusterd_total_peak_bytes": 2279329792,
+        "clusterd_total_final_bytes": 2279329792,
+        "cluster_peak_bytes": 762032128,
+        "cluster_final_bytes": 762032128,
+        "cluster_cpu_seconds": 0.0,
+        "environmentd_cpu_seconds": 0.0,
+        "cluster_cpu_utilization": null
+      },
+      "write": {
+        "target_rows_per_second": 10,
+        "achieved_rows_per_second": 10.0,
+        "rows_written": 200,
+        "statements": 200,
+        "batch_rows": 1,
+        "statement_ms": {
+          "count": 200,
+          "min": 19.960641860961914,
+          "p50": 45.21989822387695,
+          "p95": 77.0261287689209,
+          "p99": 94.30408477783203,
+          "max": 133.53776931762695,
+          "mean": 47.67498731613159
+        },
+        "errors": [],
+        "error_count": 0
+      },
+      "lag": {
+        "lag_max_ms": null,
+        "lag_final_ms": null,
+        "lag_slope_ms_per_s": 0.0,
+        "sample_errors": []
+      },
+      "memory": {
+        "samples": 12,
+        "window_s": 23.57,
+        "environmentd_peak_bytes": 552464384,
+        "environmentd_final_bytes": 544043008,
+        "clusterd_total_peak_bytes": 2462064640,
+        "clusterd_total_final_bytes": 2369835008,
+        "cluster_peak_bytes": 833130496,
+        "cluster_final_bytes": 792051712,
+        "cluster_cpu_seconds": 6.46,
+        "environmentd_cpu_seconds": 5.49,
+        "cluster_cpu_utilization": 0.274
+      },
+      "fleet": {
+        "requested": 1,
+        "ready": 1,
+        "harness_limited": false,
+        "failed": 0,
+        "failure_examples": [],
+        "startup_wall_s": 0.03,
+        "startup_per_subscriber_s": {
+          "count": 1,
+          "min": 0.029921770095825195,
+          "p50": 0.029921770095825195,
+          "p95": 0.029921770095825195,
+          "p99": 0.029921770095825195,
+          "max": 0.029921770095825195,
+          "mean": 0.029921770095825195
+        },
+        "delivery_latency_ms": {
+          "count": 0
+        },
+        "rows_delivered": 0,
+        "inserts": 0,
+        "retracts": 0
+      },
+      "dataflows": 9,
+      "rows_per_subscriber_per_write": 0.0,
+      "cluster_bytes_per_subscriber": -165699584,
+      "envd_bytes_per_subscriber": 4063232,
+      "cluster_cpu_seconds_per_subscriber": 0.79,
+      "quiesce_s": 0.0
+    },
+    {
+      "phase": "subscription",
+      "form": "acl_topk",
+      "question": "N per-user subscriptions each joining an arbitrary ACL before its Top-K.",
+      "subscribers": 10,
+      "idle_memory_bytes": {
+        "environmentd": 535457792,
+        "cluster": 763924480
+      },
+      "startup_wall_s": 0.1,
+      "startup_memory": {
+        "samples": 1,
+        "window_s": 0.0,
+        "environmentd_peak_bytes": 535457792,
+        "environmentd_final_bytes": 535457792,
+        "clusterd_total_peak_bytes": 2302701568,
+        "clusterd_total_final_bytes": 2302701568,
+        "cluster_peak_bytes": 763924480,
+        "cluster_final_bytes": 763924480,
+        "cluster_cpu_seconds": 0.0,
+        "environmentd_cpu_seconds": 0.0,
+        "cluster_cpu_utilization": null
+      },
+      "write": {
+        "target_rows_per_second": 10,
+        "achieved_rows_per_second": 10.0,
+        "rows_written": 200,
+        "statements": 200,
+        "batch_rows": 1,
+        "statement_ms": {
+          "count": 200,
+          "min": 20.259618759155273,
+          "p50": 45.62497138977051,
+          "p95": 73.88997077941895,
+          "p99": 83.75334739685059,
+          "max": 90.69395065307617,
+          "mean": 48.00148606300354
+        },
+        "errors": [],
+        "error_count": 0
+      },
+      "lag": {
+        "lag_max_ms": null,
+        "lag_final_ms": null,
+        "lag_slope_ms_per_s": 0.0,
+        "sample_errors": []
+      },
+      "memory": {
+        "samples": 11,
+        "window_s": 22.88,
+        "environmentd_peak_bytes": 550633472,
+        "environmentd_final_bytes": 550510592,
+        "clusterd_total_peak_bytes": 2515386368,
+        "clusterd_total_final_bytes": 2406096896,
+        "cluster_peak_bytes": 887205888,
+        "cluster_final_bytes": 837390336,
+        "cluster_cpu_seconds": 10.86,
+        "environmentd_cpu_seconds": 5.59,
+        "cluster_cpu_utilization": 0.475
+      },
+      "fleet": {
+        "requested": 10,
+        "ready": 10,
+        "harness_limited": false,
+        "failed": 0,
+        "failure_examples": [],
+        "startup_wall_s": 0.1,
+        "startup_per_subscriber_s": {
+          "count": 10,
+          "min": 0.07961177825927734,
+          "p50": 0.08363509178161621,
+          "p95": 0.09187936782836914,
+          "p99": 0.09187936782836914,
+          "max": 0.09187936782836914,
+          "mean": 0.08515174388885498
+        },
+        "delivery_latency_ms": {
+          "count": 0
+        },
+        "rows_delivered": 0,
+        "inserts": 0,
+        "retracts": 0
+      },
+      "dataflows": 18,
+      "rows_per_subscriber_per_write": 0.0,
+      "cluster_bytes_per_subscriber": -11162419,
+      "envd_bytes_per_subscriber": 223232,
+      "cluster_cpu_seconds_per_subscriber": 0.519,
+      "quiesce_s": 0.0
+    },
+    {
+      "phase": "subscription",
+      "form": "acl_topk",
+      "question": "N per-user subscriptions each joining an arbitrary ACL before its Top-K.",
+      "subscribers": 100,
+      "idle_memory_bytes": {
+        "environmentd": 546209792,
+        "cluster": 802689024
+      },
+      "startup_wall_s": 0.58,
+      "startup_memory": {
+        "samples": 1,
+        "window_s": 0.0,
+        "environmentd_peak_bytes": 546209792,
+        "environmentd_final_bytes": 546209792,
+        "clusterd_total_peak_bytes": 2345148416,
+        "clusterd_total_final_bytes": 2345148416,
+        "cluster_peak_bytes": 802689024,
+        "cluster_final_bytes": 802689024,
+        "cluster_cpu_seconds": 0.0,
+        "environmentd_cpu_seconds": 0.0,
+        "cluster_cpu_utilization": null
+      },
+      "write": {
+        "target_rows_per_second": 10,
+        "achieved_rows_per_second": 10.0,
+        "rows_written": 200,
+        "statements": 200,
+        "batch_rows": 1,
+        "statement_ms": {
+          "count": 200,
+          "min": 28.605937957763672,
+          "p50": 55.683135986328125,
+          "p95": 87.76092529296875,
+          "p99": 101.50504112243652,
+          "max": 117.19775199890137,
+          "mean": 57.711522579193115
+        },
+        "errors": [],
+        "error_count": 0
+      },
+      "lag": {
+        "lag_max_ms": null,
+        "lag_final_ms": null,
+        "lag_slope_ms_per_s": 0.0,
+        "sample_errors": []
+      },
+      "memory": {
+        "samples": 8,
+        "window_s": 22.52,
+        "environmentd_peak_bytes": 589320192,
+        "environmentd_final_bytes": 589320192,
+        "clusterd_total_peak_bytes": 3012431872,
+        "clusterd_total_final_bytes": 2909630464,
+        "cluster_peak_bytes": 1404928000,
+        "cluster_final_bytes": 1318191104,
+        "cluster_cpu_seconds": 35.88,
+        "environmentd_cpu_seconds": 5.6,
+        "cluster_cpu_utilization": 1.593
+      },
+      "fleet": {
+        "requested": 100,
+        "ready": 100,
+        "harness_limited": false,
+        "failed": 0,
+        "failure_examples": [],
+        "startup_wall_s": 0.58,
+        "startup_per_subscriber_s": {
+          "count": 100,
+          "min": 0.08022618293762207,
+          "p50": 0.457228422164917,
+          "p95": 0.510148286819458,
+          "p99": 0.5145118236541748,
+          "max": 0.5197303295135498,
+          "mean": 0.41790792226791385
+        },
+        "delivery_latency_ms": {
+          "count": 22,
+          "min": 896.77783203125,
+          "p50": 900.43017578125,
+          "p95": 1469.21630859375,
+          "p99": 1469.234130859375,
+          "max": 1469.234130859375,
+          "mean": 1065.9233731356535
+        },
+        "rows_delivered": 22,
+        "inserts": 11,
+        "retracts": 11
+      },
+      "dataflows": 108,
+      "rows_per_subscriber_per_write": 0.001,
+      "cluster_bytes_per_subscriber": 4060979,
+      "envd_bytes_per_subscriber": 409190,
+      "cluster_cpu_seconds_per_subscriber": 0.3021,
+      "quiesce_s": 0.0
+    },
+    {
+      "phase": "subscription",
+      "form": "acl_topk",
+      "question": "N per-user subscriptions each joining an arbitrary ACL before its Top-K.",
+      "subscribers": 1000,
+      "idle_memory_bytes": {
+        "environmentd": 582074368,
+        "cluster": 1268367360
+      },
+      "startup_wall_s": 6.66,
+      "startup_memory": {
+        "samples": 1,
+        "window_s": 0.0,
+        "environmentd_peak_bytes": 612618240,
+        "environmentd_final_bytes": 612618240,
+        "clusterd_total_peak_bytes": 2938421248,
+        "clusterd_total_final_bytes": 2938421248,
+        "cluster_peak_bytes": 1399603200,
+        "cluster_final_bytes": 1399603200,
+        "cluster_cpu_seconds": 0.0,
+        "environmentd_cpu_seconds": 0.0,
+        "cluster_cpu_utilization": null
+      },
+      "write": {
+        "target_rows_per_second": 10,
+        "achieved_rows_per_second": 10.0,
+        "rows_written": 200,
+        "statements": 200,
+        "batch_rows": 1,
+        "statement_ms": {
+          "count": 200,
+          "min": 31.40401840209961,
+          "p50": 62.9270076751709,
+          "p95": 91.10307693481445,
+          "p99": 105.41892051696777,
+          "max": 114.81475830078125,
+          "mean": 64.89346981048584
+        },
+        "errors": [],
+        "error_count": 0
+      },
+      "lag": {
+        "lag_max_ms": null,
+        "lag_final_ms": null,
+        "lag_slope_ms_per_s": 0.0,
+        "sample_errors": []
+      },
+      "memory": {
+        "samples": 7,
+        "window_s": 22.87,
+        "environmentd_peak_bytes": 934715392,
+        "environmentd_final_bytes": 904704000,
+        "clusterd_total_peak_bytes": 6930882560,
+        "clusterd_total_final_bytes": 6930882560,
+        "cluster_peak_bytes": 5327585280,
+        "cluster_final_bytes": 5327585280,
+        "cluster_cpu_seconds": 41.45,
+        "environmentd_cpu_seconds": 5.69,
+        "cluster_cpu_utilization": 1.813
+      },
+      "fleet": {
+        "requested": 1000,
+        "ready": 1000,
+        "harness_limited": false,
+        "failed": 0,
+        "failure_examples": [],
+        "startup_wall_s": 6.66,
+        "startup_per_subscriber_s": {
+          "count": 1000,
+          "min": 0.11892104148864746,
+          "p50": 0.5728371143341064,
+          "p95": 0.7279956340789795,
+          "p99": 0.7614774703979492,
+          "max": 0.783923864364624,
+          "mean": 0.5777076179981232
+        },
+        "delivery_latency_ms": {
+          "count": 0
+        },
+        "rows_delivered": 0,
+        "inserts": 0,
+        "retracts": 0
+      },
+      "dataflows": 1008,
+      "rows_per_subscriber_per_write": 0.0,
+      "cluster_bytes_per_subscriber": 4328755,
+      "envd_bytes_per_subscriber": 386314,
+      "cluster_cpu_seconds_per_subscriber": 0.0358,
+      "quiesce_s": 0.0
+    },
+    {
+      "phase": "subscription",
+      "form": "membership_topk",
+      "question": "N per-user Top-K subscriptions over reusable workspace-scoped candidates.",
+      "subscribers": 0,
+      "idle_memory_bytes": {
+        "environmentd": 839421952,
+        "cluster": 5227925504
+      },
+      "startup_wall_s": 0.0,
+      "startup_memory": {
+        "samples": 1,
+        "window_s": 0.0,
+        "environmentd_peak_bytes": 839421952,
+        "environmentd_final_bytes": 839421952,
+        "clusterd_total_peak_bytes": 6776197120,
+        "clusterd_total_final_bytes": 6776197120,
+        "cluster_peak_bytes": 5227925504,
+        "cluster_final_bytes": 5227925504,
+        "cluster_cpu_seconds": 0.0,
+        "environmentd_cpu_seconds": 0.0,
+        "cluster_cpu_utilization": null
+      },
+      "write": {
+        "target_rows_per_second": 10,
+        "achieved_rows_per_second": 10.0,
+        "rows_written": 200,
+        "statements": 200,
+        "batch_rows": 1,
+        "statement_ms": {
+          "count": 200,
+          "min": 18.56398582458496,
+          "p50": 47.07670211791992,
+          "p95": 78.04250717163086,
+          "p99": 117.68746376037598,
+          "max": 149.7936248779297,
+          "mean": 49.24496412277222
+        },
+        "errors": [],
+        "error_count": 0
+      },
+      "lag": {
+        "lag_max_ms": 32825.0,
+        "lag_final_ms": 0.0,
+        "lag_slope_ms_per_s": -1938.028,
+        "sample_errors": []
+      },
+      "memory": {
+        "samples": 10,
+        "window_s": 22.91,
+        "environmentd_peak_bytes": 665075712,
+        "environmentd_final_bytes": 582656000,
+        "clusterd_total_peak_bytes": 5613031424,
+        "clusterd_total_final_bytes": 2641207296,
+        "cluster_peak_bytes": 4020654080,
+        "cluster_final_bytes": 1052696576,
+        "cluster_cpu_seconds": 12.22,
+        "environmentd_cpu_seconds": 5.05,
+        "cluster_cpu_utilization": 0.533
+      },
+      "fleet": {
+        "requested": 0,
+        "ready": 0,
+        "harness_limited": false,
+        "failed": 0,
+        "failure_examples": [],
+        "startup_wall_s": 0.0,
+        "startup_per_subscriber_s": {
+          "count": 0
+        },
+        "delivery_latency_ms": {
+          "count": 0
+        },
+        "rows_delivered": 0,
+        "inserts": 0,
+        "retracts": 0
+      },
+      "dataflows": 8,
+      "rows_per_subscriber_per_write": null,
+      "cluster_bytes_per_subscriber": null,
+      "envd_bytes_per_subscriber": null,
+      "cluster_cpu_seconds_per_subscriber": null,
+      "quiesce_s": 0.2
+    },
+    {
+      "phase": "subscription",
+      "form": "membership_topk",
+      "question": "N per-user Top-K subscriptions over reusable workspace-scoped candidates.",
+      "subscribers": 1,
+      "idle_memory_bytes": {
+        "environmentd": 564576256,
+        "cluster": 997621760
+      },
+      "startup_wall_s": 0.03,
+      "startup_memory": {
+        "samples": 1,
+        "window_s": 0.0,
+        "environmentd_peak_bytes": 564576256,
+        "environmentd_final_bytes": 564576256,
+        "clusterd_total_peak_bytes": 2556354560,
+        "clusterd_total_final_bytes": 2556354560,
+        "cluster_peak_bytes": 997621760,
+        "cluster_final_bytes": 997621760,
+        "cluster_cpu_seconds": 0.0,
+        "environmentd_cpu_seconds": 0.0,
+        "cluster_cpu_utilization": null
+      },
+      "write": {
+        "target_rows_per_second": 10,
+        "achieved_rows_per_second": 10.0,
+        "rows_written": 200,
+        "statements": 200,
+        "batch_rows": 1,
+        "statement_ms": {
+          "count": 200,
+          "min": 19.82426643371582,
+          "p50": 47.316551208496094,
+          "p95": 76.04575157165527,
+          "p99": 92.88716316223145,
+          "max": 107.51605033874512,
+          "mean": 49.4438362121582
+        },
+        "errors": [],
+        "error_count": 0
+      },
+      "lag": {
+        "lag_max_ms": 2.0,
+        "lag_final_ms": 0.0,
+        "lag_slope_ms_per_s": -0.11,
+        "sample_errors": []
+      },
+      "memory": {
+        "samples": 10,
+        "window_s": 21.89,
+        "environmentd_peak_bytes": 569982976,
+        "environmentd_final_bytes": 565530624,
+        "clusterd_total_peak_bytes": 2720890880,
+        "clusterd_total_final_bytes": 2642526208,
+        "cluster_peak_bytes": 1060904960,
+        "cluster_final_bytes": 1035587584,
+        "cluster_cpu_seconds": 6.74,
+        "environmentd_cpu_seconds": 5.44,
+        "cluster_cpu_utilization": 0.308
+      },
+      "fleet": {
+        "requested": 1,
+        "ready": 1,
+        "harness_limited": false,
+        "failed": 0,
+        "failure_examples": [],
+        "startup_wall_s": 0.03,
+        "startup_per_subscriber_s": {
+          "count": 1,
+          "min": 0.027978897094726562,
+          "p50": 0.027978897094726562,
+          "p95": 0.027978897094726562,
+          "p99": 0.027978897094726562,
+          "max": 0.027978897094726562,
+          "mean": 0.027978897094726562
+        },
+        "delivery_latency_ms": {
+          "count": 2,
+          "min": 115.3203125,
+          "p50": 115.3203125,
+          "p95": 115.3447265625,
+          "p99": 115.3447265625,
+          "max": 115.3447265625,
+          "mean": 115.33251953125
+        },
+        "rows_delivered": 2,
+        "inserts": 1,
+        "retracts": 1
+      },
+      "dataflows": 9,
+      "rows_per_subscriber_per_write": 0.01,
+      "cluster_bytes_per_subscriber": -2959749120,
+      "envd_bytes_per_subscriber": -95092736,
+      "cluster_cpu_seconds_per_subscriber": -5.48,
+      "quiesce_s": 0.2
+    },
+    {
+      "phase": "subscription",
+      "form": "membership_topk",
+      "question": "N per-user Top-K subscriptions over reusable workspace-scoped candidates.",
+      "subscribers": 10,
+      "idle_memory_bytes": {
+        "environmentd": 564654080,
+        "cluster": 999657472
+      },
+      "startup_wall_s": 0.12,
+      "startup_memory": {
+        "samples": 1,
+        "window_s": 0.0,
+        "environmentd_peak_bytes": 564654080,
+        "environmentd_final_bytes": 564654080,
+        "clusterd_total_peak_bytes": 2565570560,
+        "clusterd_total_final_bytes": 2565570560,
+        "cluster_peak_bytes": 999657472,
+        "cluster_final_bytes": 999657472,
+        "cluster_cpu_seconds": 0.0,
+        "environmentd_cpu_seconds": 0.0,
+        "cluster_cpu_utilization": null
+      },
+      "write": {
+        "target_rows_per_second": 10,
+        "achieved_rows_per_second": 10.0,
+        "rows_written": 200,
+        "statements": 200,
+        "batch_rows": 1,
+        "statement_ms": {
+          "count": 200,
+          "min": 23.44369888305664,
+          "p50": 51.27072334289551,
+          "p95": 81.53200149536133,
+          "p99": 92.47684478759766,
+          "max": 99.43914413452148,
+          "mean": 52.73373246192932
+        },
+        "errors": [],
+        "error_count": 0
+      },
+      "lag": {
+        "lag_max_ms": 47.0,
+        "lag_final_ms": 0.0,
+        "lag_slope_ms_per_s": -3.107,
+        "sample_errors": []
+      },
+      "memory": {
+        "samples": 10,
+        "window_s": 23.34,
+        "environmentd_peak_bytes": 582774784,
+        "environmentd_final_bytes": 575746048,
+        "clusterd_total_peak_bytes": 2858000384,
+        "clusterd_total_final_bytes": 2734432256,
+        "cluster_peak_bytes": 1192120320,
+        "cluster_final_bytes": 1125515264,
+        "cluster_cpu_seconds": 13.28,
+        "environmentd_cpu_seconds": 5.56,
+        "cluster_cpu_utilization": 0.569
+      },
+      "fleet": {
+        "requested": 10,
+        "ready": 10,
+        "harness_limited": false,
+        "failed": 0,
+        "failure_examples": [],
+        "startup_wall_s": 0.12,
+        "startup_per_subscriber_s": {
+          "count": 10,
+          "min": 0.07815170288085938,
+          "p50": 0.0990304946899414,
+          "p95": 0.11457324028015137,
+          "p99": 0.11457324028015137,
+          "max": 0.11457324028015137,
+          "mean": 0.10249645709991455
+        },
+        "delivery_latency_ms": {
+          "count": 24,
+          "min": 158.70654296875,
+          "p50": 402.695556640625,
+          "p95": 963.2900390625,
+          "p99": 963.30859375,
+          "max": 963.30859375,
+          "mean": 508.9940592447917
+        },
+        "rows_delivered": 24,
+        "inserts": 12,
+        "retracts": 12
+      },
+      "dataflows": 18,
+      "rows_per_subscriber_per_write": 0.012,
+      "cluster_bytes_per_subscriber": -282853376,
+      "envd_bytes_per_subscriber": -8230093,
+      "cluster_cpu_seconds_per_subscriber": 0.106,
+      "quiesce_s": 0.3
+    },
+    {
+      "phase": "subscription",
+      "form": "membership_topk",
+      "question": "N per-user Top-K subscriptions over reusable workspace-scoped candidates.",
+      "subscribers": 100,
+      "idle_memory_bytes": {
+        "environmentd": 572854272,
+        "cluster": 1068830720
+      },
+      "startup_wall_s": 0.57,
+      "startup_memory": {
+        "samples": 1,
+        "window_s": 0.0,
+        "environmentd_peak_bytes": 572854272,
+        "environmentd_final_bytes": 572854272,
+        "clusterd_total_peak_bytes": 2643795968,
+        "clusterd_total_final_bytes": 2643795968,
+        "cluster_peak_bytes": 1068830720,
+        "cluster_final_bytes": 1068830720,
+        "cluster_cpu_seconds": 0.0,
+        "environmentd_cpu_seconds": 0.0,
+        "cluster_cpu_utilization": null
+      },
+      "write": {
+        "target_rows_per_second": 10,
+        "achieved_rows_per_second": 10.0,
+        "rows_written": 200,
+        "statements": 200,
+        "batch_rows": 1,
+        "statement_ms": {
+          "count": 200,
+          "min": 29.44326400756836,
+          "p50": 62.067508697509766,
+          "p95": 100.96001625061035,
+          "p99": 112.91384696960449,
+          "max": 119.66753005981445,
+          "mean": 65.42565107345581
+        },
+        "errors": [],
+        "error_count": 0
+      },
+      "lag": {
+        "lag_max_ms": 9994.0,
+        "lag_final_ms": 9994.0,
+        "lag_slope_ms_per_s": 0.0,
+        "sample_errors": []
+      },
+      "memory": {
+        "samples": 8,
+        "window_s": 23.91,
+        "environmentd_peak_bytes": 614137856,
+        "environmentd_final_bytes": 601882624,
+        "clusterd_total_peak_bytes": 3916914688,
+        "clusterd_total_final_bytes": 3757731840,
+        "cluster_peak_bytes": 2262745088,
+        "cluster_final_bytes": 2169090048,
+        "cluster_cpu_seconds": 38.71,
+        "environmentd_cpu_seconds": 4.85,
+        "cluster_cpu_utilization": 1.619
+      },
+      "fleet": {
+        "requested": 100,
+        "ready": 100,
+        "harness_limited": false,
+        "failed": 0,
+        "failure_examples": [],
+        "startup_wall_s": 0.57,
+        "startup_per_subscriber_s": {
+          "count": 100,
+          "min": 0.1267561912536621,
+          "p50": 0.4767272472381592,
+          "p95": 0.5136141777038574,
+          "p99": 0.5225906372070312,
+          "max": 0.5289754867553711,
+          "mean": 0.47044538736343383
+        },
+        "delivery_latency_ms": {
+          "count": 216,
+          "min": 2218.2099609375,
+          "p50": 4180.06396484375,
+          "p95": 11507.625,
+          "p99": 12469.06787109375,
+          "max": 12489.142822265625,
+          "mean": 5833.729275173611
+        },
+        "rows_delivered": 216,
+        "inserts": 108,
+        "retracts": 108
+      },
+      "dataflows": 108,
+      "rows_per_subscriber_per_write": 0.011,
+      "cluster_bytes_per_subscriber": -17579090,
+      "envd_bytes_per_subscriber": -509379,
+      "cluster_cpu_seconds_per_subscriber": 0.2649,
+      "quiesce_s": 0.1
+    },
+    {
+      "phase": "subscription",
+      "form": "membership_topk",
+      "question": "N per-user Top-K subscriptions over reusable workspace-scoped candidates.",
+      "subscribers": 1000,
+      "idle_memory_bytes": {
+        "environmentd": 596262912,
+        "cluster": 1932378112
+      },
+      "startup_wall_s": 6.53,
+      "startup_memory": {
+        "samples": 1,
+        "window_s": 0.0,
+        "environmentd_peak_bytes": 695836672,
+        "environmentd_final_bytes": 695836672,
+        "clusterd_total_peak_bytes": 3190280192,
+        "clusterd_total_final_bytes": 3190280192,
+        "cluster_peak_bytes": 1620451328,
+        "cluster_final_bytes": 1620451328,
+        "cluster_cpu_seconds": 0.0,
+        "environmentd_cpu_seconds": 0.0,
+        "cluster_cpu_utilization": null
+      },
+      "write": {
+        "target_rows_per_second": 10,
+        "achieved_rows_per_second": 10.0,
+        "rows_written": 200,
+        "statements": 200,
+        "batch_rows": 1,
+        "statement_ms": {
+          "count": 200,
+          "min": 38.9103889465332,
+          "p50": 67.74520874023438,
+          "p95": 105.21507263183594,
+          "p99": 122.2984790802002,
+          "max": 138.65113258361816,
+          "mean": 70.46502351760864
+        },
+        "errors": [],
+        "error_count": 0
+      },
+      "lag": {
+        "lag_max_ms": 18947.0,
+        "lag_final_ms": 18947.0,
+        "lag_slope_ms_per_s": 0.0,
+        "sample_errors": []
+      },
+      "memory": {
+        "samples": 8,
+        "window_s": 24.5,
+        "environmentd_peak_bytes": 937394176,
+        "environmentd_final_bytes": 925679616,
+        "clusterd_total_peak_bytes": 7369830400,
+        "clusterd_total_final_bytes": 7369830400,
+        "cluster_peak_bytes": 5752938496,
+        "cluster_final_bytes": 5752938496,
+        "cluster_cpu_seconds": 46.22,
+        "environmentd_cpu_seconds": 5.2,
+        "cluster_cpu_utilization": 1.886
+      },
+      "fleet": {
+        "requested": 1000,
+        "ready": 1000,
+        "harness_limited": false,
+        "failed": 0,
+        "failure_examples": [],
+        "startup_wall_s": 6.53,
+        "startup_per_subscriber_s": {
+          "count": 1000,
+          "min": 0.15997719764709473,
+          "p50": 0.5934514999389648,
+          "p95": 0.6565496921539307,
+          "p99": 0.6769280433654785,
+          "max": 0.6842365264892578,
+          "mean": 0.5828561570644378
+        },
+        "delivery_latency_ms": {
+          "count": 0
+        },
+        "rows_delivered": 0,
+        "inserts": 0,
+        "retracts": 0
+      },
+      "dataflows": 1008,
+      "rows_per_subscriber_per_write": 0.0,
+      "cluster_bytes_per_subscriber": 1732284,
+      "envd_bytes_per_subscriber": 272318,
+      "cluster_cpu_seconds_per_subscriber": 0.034,
+      "quiesce_s": 11.2
+    }
+  ],
+  "dataset": {
+    "timings_s": {
+      "authors": 0.369,
+      "tags": 0.031,
+      "workspaces": 0.024,
+      "users": 0.064,
+      "issues": 5.153,
+      "issue_tags": 14.308,
+      "workspace_memberships": 0.641,
+      "issue_acl": 14.255,
+      "issues_by_id index": 0.049
+    },
+    "total_s": 35.34
+  },
+  "serving_indexes": {
+    "issues_by_id_serving": {
+      "create_s": 2.46,
+      "hydration_s": 1.965585470199585
+    },
+    "issue_acl_by_user_serving": {
+      "create_s": 5.24,
+      "hydration_s": 4.871341228485107
+    }
+  }
+}
