@@ -1101,6 +1101,45 @@ class SubscriberFleet:
 # ---------------------------------------------------------------------------
 
 
+# Indexes on the serving cluster, created before the subscription phase.
+#
+# Without them every subscriber's dataflow builds its own arrangement of the
+# relations it joins: a per-user ACL subscription arranges all of `issues` for
+# itself, which is most of what such a subscription costs. With them the
+# dataflow imports one shared arrangement and keeps only its own Top-K state.
+# The difference is the difference between "one dataflow per user" being
+# affordable and not.
+SERVING_INDEXES = [
+    ("issues_by_id_serving", "issues (id)"),
+    ("issue_acl_by_user_serving", "issue_acl (user_id)"),
+]
+
+
+def create_serving_indexes(mz: Mz, args: argparse.Namespace) -> dict[str, Any]:
+    """Build the shared arrangements subscriber dataflows can import."""
+    built: dict[str, Any] = {}
+    for name, definition in SERVING_INDEXES:
+        exists = mz.scalar(
+            f"""SELECT count(*) FROM mz_objects o
+                JOIN mz_schemas s ON s.id = o.schema_id
+                WHERE s.name = '{SCHEMA}' AND o.name = '{name}'""",
+            cluster="mz_catalog_server",
+        )
+        if exists:
+            continue
+        start = time.time()
+        mz.execute(
+            f"CREATE INDEX {name} ON {SCHEMA}.{definition}", cluster=BENCH_CLUSTER
+        )
+        hydrated = wait_hydrated(mz, name, args.hydration_timeout)
+        built[name] = {
+            "create_s": round(time.time() - start, 2),
+            "hydration_s": hydrated,
+        }
+        print(f"  {name} hydrated in {hydrated}s")
+    return built
+
+
 def object_id(mz: Mz, name: str) -> str:
     row = mz.scalar(
         f"""SELECT o.id FROM mz_objects o
@@ -1555,6 +1594,17 @@ def workflow_default(c: Composition, parser: WorkflowArgumentParser) -> None:
     )
     parser.add_argument("--subscriber-write-rate", type=int, default=100)
     parser.add_argument("--subscriber-snapshot", action="store_true")
+    parser.add_argument(
+        "--serving-indexes",
+        action="store_true",
+        default=True,
+        help="Index the relations subscriber queries join, on the serving"
+        " cluster, so their dataflows import one shared arrangement instead of"
+        " each building its own.",
+    )
+    parser.add_argument(
+        "--no-serving-indexes", dest="serving_indexes", action="store_false"
+    )
     parser.add_argument("--subscriber-ready-timeout", type=float, default=120.0)
     parser.add_argument("--subscriber-wave", type=int, default=50)
     parser.add_argument("--writers", type=int, default=2)
@@ -1705,6 +1755,10 @@ def workflow_default(c: Composition, parser: WorkflowArgumentParser) -> None:
                 )
             hydrated = wait_hydrated(mz, key, args.hydration_timeout)
             print(f"  {key} hydrated in {hydrated}s")
+
+        if args.serving_indexes:
+            print("--- serving indexes")
+            results["serving_indexes"] = create_serving_indexes(mz, args)
 
         for form_key in args.forms:
             form = SUBSCRIPTION_FORMS[form_key]
