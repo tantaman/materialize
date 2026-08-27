@@ -153,4 +153,18 @@ arrangement out of the memory attributed to the cluster under test
 - Subscribers are Python threads, one connection each. Past a few thousand,
   the harness is a plausible bottleneck; treat a fan-out ceiling as an upper
   bound on the harness, not proof of a limit in Materialize, until the same
-  point is reproduced with a lighter client.
+  point is reproduced with a lighter client. `fleet.harness_limited` in the
+  results marks the case where the harness, not Materialize, gave out. The
+  fleet uses 512 KiB thread stacks for the same reason: at the default 8 MiB,
+  a thousand subscribers ask for 8 GiB of address space, and a machine with
+  tight commit accounting refuses the mapping.
+- Each subscriber decodes every row it receives in Python. The delivered row
+  rate is `subscribers x writes/s x rows per write`, so a high write rate at
+  high fan-out measures the client, and a fleet that is behind keeps a growing
+  backlog in flight. A thousand subscribers taking 40k rows/s for a minute has
+  been enough to kill the harness process outright. Keep
+  `--subscriber-write-rate` and `--load-seconds` low when sweeping
+  `--subscriber-counts` into the thousands, and read
+  `rows_per_subscriber_per_write` in the results: for `direct` it is 2.0 when
+  the fleet kept up and lower when it did not, which marks the rows whose
+  latencies describe the client rather than Materialize.

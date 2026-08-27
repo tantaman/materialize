@@ -93,10 +93,6 @@ class Scale:
     topk: int
 
     @property
-    def issue_tags(self) -> int:
-        return self.issues * self.tags_per_issue
-
-    @property
     def acl_rows(self) -> int:
         return self.issues * self.acl_per_issue
 
@@ -970,18 +966,33 @@ class Subscriber:
                         elif diff is not None:
                             self.retracts += -int(diff)
         except Exception as e:
-            self.failed = str(e)
+            # A connection closed by `stop` surfaces here as a read error;
+            # that is teardown, not a subscription that failed.
+            if not self._stop.is_set():
+                self.failed = str(e)
         finally:
             self.ready.set()
 
     def stop(self) -> None:
+        """Close the connection out from under the streaming thread.
+
+        Closing is what ends the subscription; a `cancel` first would be
+        tidier but costs a fresh connection and round trip per subscriber,
+        which at a fleet of thousands takes longer than the measurement.
+        """
         self._stop.set()
         if self._conn is not None:
             try:
-                self._conn.cancel()
                 self._conn.close()
             except Exception:
                 pass
+
+
+# Thread stack for subscriber threads. The default 8 MiB stack is virtual
+# memory the fleet never touches, but a machine with strict overcommit
+# accounting refuses the mapping: 1000 subscribers ask for 8 GiB of address
+# space and thread creation fails, taking libpq down with it.
+SUBSCRIBER_STACK_BYTES = 512 * 1024
 
 
 class SubscriberFleet:
@@ -1009,25 +1020,45 @@ class SubscriberFleet:
         self.subscribers: list[Subscriber] = []
         self.startup_s = 0.0
         self.ready_count = 0
+        # Set when the fleet could not be established for a reason on this
+        # side of the connection, which is not a finding about Materialize.
+        self.harness_limited = False
 
     def start(self) -> None:
         start = time.time()
-        for base in range(0, self.count, self.wave):
-            batch = [
-                Subscriber(
-                    self.mz,
-                    self.cluster,
-                    self.form.sql(self.scale, n),
-                    self.snapshot,
-                )
-                for n in range(base, min(self.count, base + self.wave))
-            ]
-            for s in batch:
-                s.start()
-            self.subscribers.extend(batch)
-            deadline = time.time() + self.ready_timeout
-            for s in batch:
-                s.ready.wait(timeout=max(0.0, deadline - time.time()))
+        previous_stack = threading.stack_size(SUBSCRIBER_STACK_BYTES)
+        try:
+            for base in range(0, self.count, self.wave):
+                batch = [
+                    Subscriber(
+                        self.mz,
+                        self.cluster,
+                        self.form.sql(self.scale, n),
+                        self.snapshot,
+                    )
+                    for n in range(base, min(self.count, base + self.wave))
+                ]
+                self.subscribers.extend(batch)
+                for s in batch:
+                    try:
+                        s.start()
+                    except RuntimeError as e:
+                        # Out of threads, not out of Materialize. Record it as
+                        # what it is and stop growing the fleet.
+                        s.failed = f"harness: {e}"
+                        self.harness_limited = True
+                if self.harness_limited:
+                    break
+                deadline = time.time() + self.ready_timeout
+                for s in batch:
+                    s.ready.wait(timeout=max(0.0, deadline - time.time()))
+                if self.count > self.wave:
+                    ready = sum(
+                        1 for x in self.subscribers if x.first_progress_s is not None
+                    )
+                    print(f"    {ready}/{self.count} subscribers up", flush=True)
+        finally:
+            threading.stack_size(previous_stack)
         self.startup_s = time.time() - start
         self.ready_count = sum(
             1 for s in self.subscribers if s.first_progress_s is not None
@@ -1047,6 +1078,7 @@ class SubscriberFleet:
         return {
             "requested": self.count,
             "ready": self.ready_count,
+            "harness_limited": self.harness_limited,
             "failed": len(failures),
             "failure_examples": sorted(set(failures))[:3],
             "startup_wall_s": round(self.startup_s, 2),
@@ -1119,6 +1151,22 @@ def arrangement_bytes(mz: Mz, name: str) -> dict[str, Any]:
         "capacity_bytes": int(capacity) if capacity is not None else None,
         "allocations": int(allocations) if allocations is not None else None,
     }
+
+
+def dataflow_count(mz: Mz) -> int | None:
+    """Dataflows currently installed on the bench cluster.
+
+    Every `SUBSCRIBE` is its own dataflow even when it reads an existing
+    collection, so this is the direct check on whether a fan-out of N
+    subscribers really costs N dataflows.
+    """
+    try:
+        count = mz.scalar(
+            "SELECT count(*) FROM mz_introspection.mz_dataflows", cluster=BENCH_CLUSTER
+        )
+    except Exception:
+        return None
+    return int(count) if count is not None else None
 
 
 def explain_plan(mz: Mz, name: str) -> str:
@@ -1380,6 +1428,21 @@ def measure_subscription_fanout(
     result["lag"] = lag.summary()
     result["memory"] = b.probe.summary(mark, b.bench_cluster_id)
     result["fleet"] = fleet.summary()
+    # Sampled after the load window: the introspection sources behind
+    # `mz_dataflows` refresh on an interval, so a count taken the instant a
+    # fleet finishes connecting undercounts it.
+    result["dataflows"] = dataflow_count(mz)
+    # Rows each subscriber received per row written. For `direct` every write
+    # reaches every subscriber, so anything under 2.0 means the fleet was
+    # still draining when the window closed -- the delivery latencies in that
+    # row are then a statement about whoever could not keep up, which at high
+    # fan-out is usually this harness.
+    rows_written = result["write"]["rows_written"]
+    result["rows_per_subscriber_per_write"] = (
+        round(result["fleet"]["rows_delivered"] / (count * rows_written), 3)
+        if count and rows_written
+        else None
+    )
 
     # Charge the fleet only what it added over the same form's
     # zero-subscriber run. Only meaningful once every subscriber is up: a
@@ -1413,12 +1476,14 @@ def measure_subscription_fanout(
     result["quiesce_s"] = quiesce(mz, list(form.requires))
     print(
         f"  ready={result['fleet']['ready']}/{count}"
+        f" dataflows={result['dataflows']}"
         f" startup={result['startup_wall_s']}s"
         f" p50={result['fleet']['delivery_latency_ms'].get('p50')}ms"
         f" p99={result['fleet']['delivery_latency_ms'].get('p99')}ms"
         f" cluster_peak={result['memory'].get('cluster_peak_bytes')}B"
         f" per_sub_cluster={per_sub_cluster}B"
         f" per_sub_envd={per_sub_envd}B"
+        f" rows/sub/write={result['rows_per_subscriber_per_write']}"
         f" cpu={result['memory'].get('cluster_cpu_utilization')}"
         f" lag_max={result['lag']['lag_max_ms']}ms"
     )
@@ -1436,6 +1501,15 @@ def int_list(raw: str) -> list[int]:
 
 def str_list(raw: str) -> list[str]:
     return [x.strip() for x in raw.split(",") if x.strip()]
+
+
+def envd_cpu(memory: dict[str, Any]) -> float | None:
+    """environmentd cores used over a measurement window."""
+    seconds = memory.get("environmentd_cpu_seconds")
+    window = memory.get("window_s")
+    if seconds is None or not window:
+        return None
+    return seconds / window
 
 
 def workflow_default(c: Composition, parser: WorkflowArgumentParser) -> None:
@@ -1646,9 +1720,14 @@ def workflow_default(c: Composition, parser: WorkflowArgumentParser) -> None:
                 # A fleet that could not be established is the ceiling for
                 # this form; larger counts would only measure the same wall.
                 if record["fleet"]["ready"] < count:
+                    limit = (
+                        "the harness ran out of threads"
+                        if record["fleet"]["harness_limited"]
+                        else "Materialize could not establish them"
+                    )
                     print(
                         f"  only {record['fleet']['ready']}/{count} subscribers"
-                        f" became ready; stopping the {form_key} sweep"
+                        f" became ready ({limit}); stopping the {form_key} sweep"
                     )
                     break
 
@@ -1720,21 +1799,24 @@ def print_summary(results: dict[str, Any]) -> None:
     if subs:
         print()
         print(
-            "| form | N | ready | startup s | p50 ms | p99 ms | peak MiB |"
-            " MiB/sub | envd MiB/sub | CPU s/sub | cluster CPU | lag max ms |"
+            "| form | N | ready | dataflows | startup s | p50 ms | p99 ms |"
+            " peak MiB | MiB/sub | envd MiB/sub | rows/sub/write | cluster CPU |"
+            " envd CPU | lag max ms |"
         )
-        print("|---|---|---|---|---|---|---|---|---|---|---|---|")
+        print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
         for r in subs:
             fleet = r["fleet"]
             latency = fleet["delivery_latency_ms"]
             print(
                 f"| `{r['form']}` | {r['subscribers']} | {fleet['ready']} |"
+                f" {r.get('dataflows') if r.get('dataflows') is not None else '-'} |"
                 f" {num(r.get('startup_wall_s'), 1)} |"
                 f" {num(latency.get('p50'))} | {num(latency.get('p99'))} |"
                 f" {mib(r['memory'].get('cluster_peak_bytes'))} |"
                 f" {mib(r.get('cluster_bytes_per_subscriber'))} |"
                 f" {mib(r.get('envd_bytes_per_subscriber'))} |"
-                f" {num(r.get('cluster_cpu_seconds_per_subscriber'), 3)} |"
+                f" {num(r.get('rows_per_subscriber_per_write'), 2)} |"
                 f" {num(r['memory'].get('cluster_cpu_utilization'), 2)} |"
+                f" {num(envd_cpu(r['memory']), 2)} |"
                 f" {num(r['lag'].get('lag_max_ms'))} |"
             )
