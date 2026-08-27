@@ -296,6 +296,38 @@ steps:
                 - --other-tag
                 - common-ancestor
 
+      - id: feed-benchmark
+        label: "Feed benchmark: shared vs. personalized feeds"
+        sanitizer: skip
+        depends_on: build-x86_64
+        timeout_in_minutes: 90
+        agents:
+          # Larger instance is more stable in performance
+          queue: hetzner-x86-64-dedi-16cpu-64gb
+        plugins:
+          - ./ci/plugins/mzcompose:
+              composition: feed-benchmark
+              # A fraction of the scale the benchmark is meant to be read at.
+              # Nightly runs it to keep the harness working, not to produce
+              # numbers; see test/feed-benchmark/README.md for a real run.
+              args:
+                - --issues
+                - "200000"
+                - --authors
+                - "20000"
+                - --workspaces
+                - "2000"
+                - --users
+                - "2000"
+                - --write-rates
+                - "100"
+                - --load-seconds
+                - "20"
+                - --subscriber-counts
+                - "1,10,100"
+                - --subscriber-write-rate
+                - "20"
+
       - id: workload-replay
         topics: [iceberg, kafka, mysql, postgres, sql-server, ssh-tunnel]
         label: "Workload Replay (1% initial data)"

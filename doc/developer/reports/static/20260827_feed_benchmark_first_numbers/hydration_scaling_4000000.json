@@ -1,0 +1,182 @@
+{
+  "config": {
+    "issues": 4000000,
+    "authors": 100000,
+    "tags": 500,
+    "tags_per_issue": 5,
+    "workspaces": 1000,
+    "users": 10000,
+    "workspaces_per_user": 5,
+    "acl_per_issue": 1,
+    "topk": 100,
+    "chunk": 250000,
+    "cluster_size": "scale=1,workers=4,mem=8GiB",
+    "writer_cluster_size": "scale=1,workers=2,mem=4GiB",
+    "phases": [
+      "view"
+    ],
+    "variants": [
+      "topk_ids",
+      "topk_then_enrich"
+    ],
+    "forms": [
+      "direct",
+      "workspace_filter",
+      "membership_topk",
+      "acl_topk"
+    ],
+    "write_rates": [],
+    "subscriber_counts": [
+      1,
+      10,
+      100,
+      1000
+    ],
+    "subscriber_write_rate": 100,
+    "subscriber_snapshot": false,
+    "serving_indexes": true,
+    "subscriber_ready_timeout": 120.0,
+    "subscriber_wave": 50,
+    "writers": 2,
+    "load_seconds": 60.0,
+    "settle": 5.0,
+    "sample_interval": 1.0,
+    "hydration_timeout": 1800.0,
+    "measure_restart": true,
+    "keep_views": false,
+    "skip_load": false,
+    "timestamp_interval": "1s",
+    "record": "hydration_scaling_4000000.json",
+    "summarize": null
+  },
+  "scale": {
+    "issues": 4000000,
+    "authors": 100000,
+    "tags": 500,
+    "tags_per_issue": 5,
+    "workspaces": 1000,
+    "users": 10000,
+    "workspaces_per_user": 5,
+    "acl_per_issue": 1,
+    "topk": 100
+  },
+  "environment": {
+    "mz_version": "v26.40.0-dev.0 (ad062d00d)",
+    "cluster_size": "scale=1,workers=4,mem=8GiB",
+    "cpus": 4
+  },
+  "records": [
+    {
+      "phase": "view",
+      "variant": "topk_ids",
+      "question": "Raw cost of the maintained Top-K, with no enrichment at all.",
+      "create_statement_s": 0.08,
+      "hydration_s": 22.0,
+      "hydration_timed_out": false,
+      "hydration_memory": {
+        "samples": 7,
+        "window_s": 27.23,
+        "environmentd_peak_bytes": 598753280,
+        "environmentd_final_bytes": 556457984,
+        "clusterd_total_peak_bytes": 3768680448,
+        "clusterd_total_final_bytes": 2791596032,
+        "cluster_peak_bytes": 1708879872,
+        "cluster_final_bytes": 942764032,
+        "cluster_cpu_seconds": 26.75,
+        "environmentd_cpu_seconds": 1.96,
+        "cluster_cpu_utilization": 0.982
+      },
+      "plan": "materialize.feed.topk_ids:\n  TopK order_by=[#1{modified_at} desc nulls_first, #0{id} desc nulls_first] limit=100 exp_group_size=4000000 // { arity: 2 }\n    Project (#0{id}, #3{modified_at}) // { arity: 2 }\n      ReadStorage materialize.feed.issues // { arity: 5 }\n\nSource materialize.feed.issues\n\nTarget cluster: feed_bench\n",
+      "plan_topk_inputs": [
+        "ReadStorage"
+      ],
+      "topk_reads_base_relation": true,
+      "arrangement": {
+        "records": 16436700,
+        "size_bytes": 288795687,
+        "capacity_bytes": 581573443,
+        "allocations": 981
+      },
+      "output_rows": 100,
+      "cold_rehydration_s": 22.842,
+      "cold_rehydration_wall_s": 25.327,
+      "cold_rehydration_memory": {
+        "samples": 8,
+        "window_s": 26.97,
+        "environmentd_peak_bytes": 570851328,
+        "environmentd_final_bytes": 558530560,
+        "clusterd_total_peak_bytes": 3379380224,
+        "clusterd_total_final_bytes": 2589986816,
+        "cluster_peak_bytes": 1544716288,
+        "cluster_final_bytes": 763772928,
+        "cluster_cpu_seconds": 26.07,
+        "environmentd_cpu_seconds": 2.16,
+        "cluster_cpu_utilization": 0.967
+      },
+      "write_load": []
+    },
+    {
+      "phase": "view",
+      "variant": "topk_then_enrich",
+      "question": "Best plausible shared feed: rank first, join author and tags for K rows.",
+      "create_statement_s": 0.111,
+      "hydration_s": 69.766,
+      "hydration_timed_out": false,
+      "hydration_memory": {
+        "samples": 18,
+        "window_s": 71.26,
+        "environmentd_peak_bytes": 568991744,
+        "environmentd_final_bytes": 558997504,
+        "clusterd_total_peak_bytes": 8029872128,
+        "clusterd_total_final_bytes": 3404414976,
+        "cluster_peak_bytes": 6201704448,
+        "cluster_final_bytes": 1571614720,
+        "cluster_cpu_seconds": 87.19,
+        "environmentd_cpu_seconds": 6.81,
+        "cluster_cpu_utilization": 1.223
+      },
+      "plan": "materialize.feed.topk_then_enrich:\n  With\n    cte l0 =\n      Project (#0{id}..=#4{title}, #6{name}) // { arity: 6 }\n        Join on=(#2{author_id} = #5{id}) type=differential // { arity: 7 }\n          ArrangeBy keys=[[#2{author_id}]] // { arity: 5 }\n            TopK order_by=[#3{modified_at} desc nulls_first, #0{id} desc nulls_first] limit=100 exp_group_size=4000000 // { arity: 5 }\n              ReadStorage materialize.feed.issues // { arity: 5 }\n          ArrangeBy keys=[[#0{id}]] // { arity: 2 }\n            ReadStorage materialize.feed.authors // { arity: 2 }\n    cte l1 =\n      Distinct project=[#0{id}] // { arity: 1 }\n        Project (#0{id}) // { arity: 1 }\n          Get l0 // { arity: 6 }\n    cte l2 =\n      Reduce group_by=[#0{id}] aggregates=[string_agg[order_by=[]](row(row(#1{name}, \",\")))] // { arity: 2 }\n        Project (#0{id}, #4{name}) // { arity: 2 }\n          Join on=(#0{id} = #1{issue_id} AND #2{tag_id} = #3{id}) type=delta // { arity: 5 }\n            ArrangeBy keys=[[#0{id}]] // { arity: 1 }\n              Get l1 // { arity: 1 }\n            ArrangeBy keys=[[#0{issue_id}], [#1{tag_id}]] // { arity: 2 }\n              ReadStorage materialize.feed.issue_tags // { arity: 2 }\n            ArrangeBy keys=[[#0{id}]] // { arity: 2 }\n              ReadStorage materialize.feed.tags // { arity: 2 }\n    cte l3 =\n      Project (#0{id}..=#5{name}, #7{string_agg}) // { arity: 7 }\n        Join on=(#0{id} = #6{id}) type=differential // { arity: 8 }\n          ArrangeBy keys=[[#0{id}]] // { arity: 6 }\n            Get l0 // { arity: 6 }\n          ArrangeBy keys=[[#0{id}]] // { arity: 2 }\n            Union // { arity: 2 }\n              Get l2 // { arity: 2 }\n              Map (null) // { arity: 2 }\n                Union // { arity: 1 }\n                  Negate // { arity: 1 }\n                    Project (#0{id}) // { arity: 1 }\n                      Get l2 // { arity: 2 }\n                  Get l1 // { arity: 1 }\n  Return // { arity: 6 }\n    Union // { arity: 6 }\n      Project (#0{id}, #1{workspace_id}, #3{modified_at}..=#6{string_agg}) // { arity: 6 }\n        Get l3 // { arity: 7 }\n      Project (#0{id}, #1{workspace_id}, #3{modified_at}..=#5{name}, #12) // { arity: 6 }\n        Map (null) // { arity: 13 }\n          Join on=(#0{id} = #6{id} AND #1{workspace_id} = #7{workspace_id} AND #2{author_id} = #8{author_id} AND #3{modified_at} = #9{modified_at} AND #4{title} = #10{title} AND #5{name} = #11{name}) type=differential // { arity: 12 }\n            ArrangeBy keys=[[#0{id}..=#5{name}]] // { arity: 6 }\n              Union // { arity: 6 }\n                Negate // { arity: 6 }\n                  Distinct project=[#0{id}..=#5{name}] // { arity: 6 }\n                    Project (#0{id}..=#5{name}) // { arity: 6 }\n                      Filter (#2{author_id} = #2{author_id}) // { arity: 7 }\n                        Get l3 // { arity: 7 }\n                Distinct project=[#0{id}..=#5{name}] // { arity: 6 }\n                  Filter (#2{author_id} = #2{author_id}) // { arity: 6 }\n                    Get l0 // { arity: 6 }\n            ArrangeBy keys=[[#0{id}..=#5{name}]] // { arity: 6 }\n              Get l0 // { arity: 6 }\n\nSource materialize.feed.authors\nSource materialize.feed.tags\nSource materialize.feed.issues\nSource materialize.feed.issue_tags\n\nTarget cluster: feed_bench\n",
+      "plan_topk_inputs": [
+        "ReadStorage"
+      ],
+      "topk_reads_base_relation": true,
+      "arrangement": {
+        "records": 56538800,
+        "size_bytes": 942837877,
+        "capacity_bytes": 2367943795,
+        "allocations": 2129
+      },
+      "output_rows": 100,
+      "cold_rehydration_s": 67.254,
+      "cold_rehydration_wall_s": 70.006,
+      "cold_rehydration_memory": {
+        "samples": 18,
+        "window_s": 74.06,
+        "environmentd_peak_bytes": 565719040,
+        "environmentd_final_bytes": 564613120,
+        "clusterd_total_peak_bytes": 7857270784,
+        "clusterd_total_final_bytes": 3309637632,
+        "cluster_peak_bytes": 6022803456,
+        "cluster_final_bytes": 1469607936,
+        "cluster_cpu_seconds": 0.0,
+        "environmentd_cpu_seconds": 6.81,
+        "cluster_cpu_utilization": 0.0
+      },
+      "write_load": []
+    }
+  ],
+  "dataset": {
+    "timings_s": {
+      "authors": 0.414,
+      "tags": 0.036,
+      "workspaces": 0.025,
+      "users": 0.078,
+      "issues": 29.41,
+      "issue_tags": 85.983,
+      "workspace_memberships": 1.09,
+      "issue_acl": 14.845,
+      "issues_by_id index": 0.077
+    },
+    "total_s": 132.55
+  }
+}

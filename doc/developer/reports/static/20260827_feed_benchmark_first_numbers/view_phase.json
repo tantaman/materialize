@@ -1,0 +1,868 @@
+{
+  "config": {
+    "issues": 1000000,
+    "authors": 100000,
+    "tags": 500,
+    "tags_per_issue": 5,
+    "workspaces": 10000,
+    "users": 10000,
+    "workspaces_per_user": 5,
+    "acl_per_issue": 5,
+    "topk": 100,
+    "chunk": 250000,
+    "cluster_size": "scale=1,workers=4,mem=8GiB",
+    "writer_cluster_size": "scale=1,workers=2,mem=4GiB",
+    "phases": [
+      "view"
+    ],
+    "variants": [
+      "topk_ids",
+      "topk_then_enrich",
+      "topk_per_workspace",
+      "acl_topk_per_user",
+      "enrich_then_topk"
+    ],
+    "forms": [
+      "direct",
+      "workspace_filter",
+      "membership_topk",
+      "acl_topk"
+    ],
+    "write_rates": [
+      100,
+      1000
+    ],
+    "subscriber_counts": [
+      1,
+      10,
+      100,
+      1000
+    ],
+    "subscriber_write_rate": 100,
+    "subscriber_snapshot": false,
+    "subscriber_ready_timeout": 120.0,
+    "subscriber_wave": 50,
+    "writers": 2,
+    "load_seconds": 60.0,
+    "settle": 5.0,
+    "sample_interval": 1.0,
+    "hydration_timeout": 1800.0,
+    "measure_restart": true,
+    "keep_views": false,
+    "skip_load": false,
+    "timestamp_interval": "1s",
+    "record": "view_phase.json"
+  },
+  "scale": {
+    "issues": 1000000,
+    "authors": 100000,
+    "tags": 500,
+    "tags_per_issue": 5,
+    "workspaces": 10000,
+    "users": 10000,
+    "workspaces_per_user": 5,
+    "acl_per_issue": 5,
+    "topk": 100
+  },
+  "environment": {
+    "mz_version": "v26.40.0-dev.0 (ad062d00d)",
+    "cluster_size": "scale=1,workers=4,mem=8GiB",
+    "cpus": 4
+  },
+  "records": [
+    {
+      "phase": "view",
+      "variant": "topk_ids",
+      "question": "Raw cost of the maintained Top-K, with no enrichment at all.",
+      "create_statement_s": 0.048,
+      "hydration_s": 5.909,
+      "hydration_timed_out": false,
+      "hydration_memory": {
+        "samples": 5,
+        "window_s": 9.81,
+        "environmentd_peak_bytes": 599113728,
+        "environmentd_final_bytes": 535306240,
+        "clusterd_total_peak_bytes": 2176409600,
+        "clusterd_total_final_bytes": 1859088384,
+        "cluster_peak_bytes": 610119680,
+        "cluster_final_bytes": 415465472,
+        "cluster_cpu_seconds": 5.41,
+        "environmentd_cpu_seconds": 0.73,
+        "cluster_cpu_utilization": 0.551
+      },
+      "plan": "materialize.feed.topk_ids:\n  TopK order_by=[#1{modified_at} desc nulls_first, #0{id} desc nulls_first] limit=100 exp_group_size=1000000 // { arity: 2 }\n    Project (#0{id}, #3{modified_at}) // { arity: 2 }\n      ReadStorage materialize.feed.issues // { arity: 5 }\n\nSource materialize.feed.issues\n\nTarget cluster: feed_bench\n",
+      "plan_topk_inputs": [
+        "ReadStorage"
+      ],
+      "topk_reads_base_relation": true,
+      "arrangement": {
+        "records": 3436700,
+        "size_bytes": 58680508,
+        "capacity_bytes": 117669619,
+        "allocations": 868
+      },
+      "output_rows": 100,
+      "cold_rehydration_s": 4.939,
+      "cold_rehydration_wall_s": 5.5,
+      "cold_rehydration_memory": {
+        "samples": 4,
+        "window_s": 7.01,
+        "environmentd_peak_bytes": 531734528,
+        "environmentd_final_bytes": 531734528,
+        "clusterd_total_peak_bytes": 2072334336,
+        "clusterd_total_final_bytes": 1865220096,
+        "cluster_peak_bytes": 625446912,
+        "cluster_final_bytes": 447025152,
+        "cluster_cpu_seconds": 4.74,
+        "environmentd_cpu_seconds": 0.52,
+        "cluster_cpu_utilization": 0.676
+      },
+      "write_load": [
+        {
+          "write": {
+            "target_rows_per_second": 100,
+            "achieved_rows_per_second": 96.9,
+            "rows_written": 5820,
+            "statements": 1164,
+            "batch_rows": 5,
+            "statement_ms": {
+              "count": 1164,
+              "min": 17.05002784729004,
+              "p50": 50.54593086242676,
+              "p95": 116.94502830505371,
+              "p99": 184.45706367492676,
+              "max": 236.87124252319336,
+              "mean": 58.59552584972578
+            },
+            "errors": [],
+            "error_count": 0
+          },
+          "lag": {
+            "lag_max_ms": 2.0,
+            "lag_final_ms": 1.0,
+            "lag_slope_ms_per_s": 0.002,
+            "sample_errors": []
+          },
+          "memory": {
+            "samples": 24,
+            "window_s": 64.93,
+            "environmentd_peak_bytes": 569143296,
+            "environmentd_final_bytes": 559030272,
+            "clusterd_total_peak_bytes": 2205335552,
+            "clusterd_total_final_bytes": 1994145792,
+            "cluster_peak_bytes": 627916800,
+            "cluster_final_bytes": 499654656,
+            "cluster_cpu_seconds": 50.88,
+            "environmentd_cpu_seconds": 23.79,
+            "cluster_cpu_utilization": 0.784
+          },
+          "delivery_latency_ms": {
+            "count": 11640,
+            "min": 51.49853515625,
+            "p50": 522.24267578125,
+            "p95": 1016.24169921875,
+            "p99": 1109.415771484375,
+            "max": 1222.10693359375,
+            "mean": 559.2130627818943
+          },
+          "output_inserts": 5820,
+          "output_retracts": 5820,
+          "output_rows_per_input_row": 2.0,
+          "observer_error": "consuming input failed: connection pointer is NULL",
+          "quiesce_s": 0.3
+        },
+        {
+          "write": {
+            "target_rows_per_second": 1000,
+            "achieved_rows_per_second": 750.8,
+            "rows_written": 45100,
+            "statements": 902,
+            "batch_rows": 50,
+            "statement_ms": {
+              "count": 902,
+              "min": 55.89556694030762,
+              "p50": 124.16672706604004,
+              "p95": 201.5678882598877,
+              "p99": 249.42684173583984,
+              "max": 321.0170269012451,
+              "mean": 131.24386910060028
+            },
+            "errors": [],
+            "error_count": 0
+          },
+          "lag": {
+            "lag_max_ms": 18008.0,
+            "lag_final_ms": 18008.0,
+            "lag_slope_ms_per_s": 428.942,
+            "sample_errors": []
+          },
+          "memory": {
+            "samples": 20,
+            "window_s": 64.39,
+            "environmentd_peak_bytes": 668110848,
+            "environmentd_final_bytes": 570634240,
+            "clusterd_total_peak_bytes": 2121084928,
+            "clusterd_total_final_bytes": 1999507456,
+            "cluster_peak_bytes": 541253632,
+            "cluster_final_bytes": 507486208,
+            "cluster_cpu_seconds": 85.95,
+            "environmentd_cpu_seconds": 34.48,
+            "cluster_cpu_utilization": 1.335
+          },
+          "delivery_latency_ms": {
+            "count": 90200,
+            "min": 1366.125,
+            "p50": 19729.392822265625,
+            "p95": 26860.9912109375,
+            "p99": 28489.153076171875,
+            "max": 29473.841796875,
+            "mean": 18394.08386697638
+          },
+          "output_inserts": 45100,
+          "output_retracts": 45100,
+          "output_rows_per_input_row": 2.0,
+          "observer_error": "consuming input failed: connection pointer is NULL",
+          "quiesce_s": 1.0
+        }
+      ]
+    },
+    {
+      "phase": "view",
+      "variant": "topk_then_enrich",
+      "question": "Best plausible shared feed: rank first, join author and tags for K rows.",
+      "create_statement_s": 0.091,
+      "hydration_s": 11.646,
+      "hydration_timed_out": false,
+      "hydration_memory": {
+        "samples": 7,
+        "window_s": 16.08,
+        "environmentd_peak_bytes": 571424768,
+        "environmentd_final_bytes": 571424768,
+        "clusterd_total_peak_bytes": 3386101760,
+        "clusterd_total_final_bytes": 2382372864,
+        "cluster_peak_bytes": 1927208960,
+        "cluster_final_bytes": 928276480,
+        "cluster_cpu_seconds": 20.61,
+        "environmentd_cpu_seconds": 1.35,
+        "cluster_cpu_utilization": 1.282
+      },
+      "plan": "materialize.feed.topk_then_enrich:\n  With\n    cte l0 =\n      Project (#0{id}..=#4{title}, #6{name}) // { arity: 6 }\n        Join on=(#2{author_id} = #5{id}) type=differential // { arity: 7 }\n          ArrangeBy keys=[[#2{author_id}]] // { arity: 5 }\n            TopK order_by=[#3{modified_at} desc nulls_first, #0{id} desc nulls_first] limit=100 exp_group_size=1000000 // { arity: 5 }\n              ReadStorage materialize.feed.issues // { arity: 5 }\n          ArrangeBy keys=[[#0{id}]] // { arity: 2 }\n            ReadStorage materialize.feed.authors // { arity: 2 }\n    cte l1 =\n      Distinct project=[#0{id}] // { arity: 1 }\n        Project (#0{id}) // { arity: 1 }\n          Get l0 // { arity: 6 }\n    cte l2 =\n      Reduce group_by=[#0{id}] aggregates=[string_agg[order_by=[]](row(row(#1{name}, \",\")))] // { arity: 2 }\n        Project (#0{id}, #4{name}) // { arity: 2 }\n          Join on=(#0{id} = #1{issue_id} AND #2{tag_id} = #3{id}) type=delta // { arity: 5 }\n            ArrangeBy keys=[[#0{id}]] // { arity: 1 }\n              Get l1 // { arity: 1 }\n            ArrangeBy keys=[[#0{issue_id}], [#1{tag_id}]] // { arity: 2 }\n              ReadStorage materialize.feed.issue_tags // { arity: 2 }\n            ArrangeBy keys=[[#0{id}]] // { arity: 2 }\n              ReadStorage materialize.feed.tags // { arity: 2 }\n    cte l3 =\n      Project (#0{id}..=#5{name}, #7{string_agg}) // { arity: 7 }\n        Join on=(#0{id} = #6{id}) type=differential // { arity: 8 }\n          ArrangeBy keys=[[#0{id}]] // { arity: 6 }\n            Get l0 // { arity: 6 }\n          ArrangeBy keys=[[#0{id}]] // { arity: 2 }\n            Union // { arity: 2 }\n              Get l2 // { arity: 2 }\n              Map (null) // { arity: 2 }\n                Union // { arity: 1 }\n                  Negate // { arity: 1 }\n                    Project (#0{id}) // { arity: 1 }\n                      Get l2 // { arity: 2 }\n                  Get l1 // { arity: 1 }\n  Return // { arity: 6 }\n    Union // { arity: 6 }\n      Project (#0{id}, #1{workspace_id}, #3{modified_at}..=#6{string_agg}) // { arity: 6 }\n        Get l3 // { arity: 7 }\n      Project (#0{id}, #1{workspace_id}, #3{modified_at}..=#5{name}, #12) // { arity: 6 }\n        Map (null) // { arity: 13 }\n          Join on=(#0{id} = #6{id} AND #1{workspace_id} = #7{workspace_id} AND #2{author_id} = #8{author_id} AND #3{modified_at} = #9{modified_at} AND #4{title} = #10{title} AND #5{name} = #11{name}) type=differential // { arity: 12 }\n            ArrangeBy keys=[[#0{id}..=#5{name}]] // { arity: 6 }\n              Union // { arity: 6 }\n                Negate // { arity: 6 }\n                  Distinct project=[#0{id}..=#5{name}] // { arity: 6 }\n                    Project (#0{id}..=#5{name}) // { arity: 6 }\n                      Filter (#2{author_id} = #2{author_id}) // { arity: 7 }\n                        Get l3 // { arity: 7 }\n                Distinct project=[#0{id}..=#5{name}] // { arity: 6 }\n                  Filter (#2{author_id} = #2{author_id}) // { arity: 6 }\n                    Get l0 // { arity: 6 }\n            ArrangeBy keys=[[#0{id}..=#5{name}]] // { arity: 6 }\n              Get l0 // { arity: 6 }\n\nSource materialize.feed.authors\nSource materialize.feed.tags\nSource materialize.feed.issues\nSource materialize.feed.issue_tags\n\nTarget cluster: feed_bench\n",
+      "plan_topk_inputs": [
+        "ReadStorage"
+      ],
+      "topk_reads_base_relation": true,
+      "arrangement": {
+        "records": 13538800,
+        "size_bytes": 207656248,
+        "capacity_bytes": 539608755,
+        "allocations": 1972
+      },
+      "output_rows": 100,
+      "cold_rehydration_s": 11.994,
+      "cold_rehydration_wall_s": 12.709,
+      "cold_rehydration_memory": {
+        "samples": 6,
+        "window_s": 14.38,
+        "environmentd_peak_bytes": 572502016,
+        "environmentd_final_bytes": 566439936,
+        "clusterd_total_peak_bytes": 3398942720,
+        "clusterd_total_final_bytes": 2315907072,
+        "cluster_peak_bytes": 1952124928,
+        "cluster_final_bytes": 870076416,
+        "cluster_cpu_seconds": 16.51,
+        "environmentd_cpu_seconds": 1.17,
+        "cluster_cpu_utilization": 1.148
+      },
+      "write_load": [
+        {
+          "write": {
+            "target_rows_per_second": 100,
+            "achieved_rows_per_second": 95.1,
+            "rows_written": 5710,
+            "statements": 1142,
+            "batch_rows": 5,
+            "statement_ms": {
+              "count": 1142,
+              "min": 19.35720443725586,
+              "p50": 63.346147537231445,
+              "p95": 122.39813804626465,
+              "p99": 171.80848121643066,
+              "max": 1359.5740795135498,
+              "mean": 71.13560360910178
+            },
+            "errors": [],
+            "error_count": 0
+          },
+          "lag": {
+            "lag_max_ms": 16.0,
+            "lag_final_ms": 1.0,
+            "lag_slope_ms_per_s": 0.068,
+            "sample_errors": []
+          },
+          "memory": {
+            "samples": 20,
+            "window_s": 63.91,
+            "environmentd_peak_bytes": 604467200,
+            "environmentd_final_bytes": 560762880,
+            "clusterd_total_peak_bytes": 2508091392,
+            "clusterd_total_final_bytes": 2297954304,
+            "cluster_peak_bytes": 926298112,
+            "cluster_final_bytes": 769658880,
+            "cluster_cpu_seconds": 68.95,
+            "environmentd_cpu_seconds": 21.62,
+            "cluster_cpu_utilization": 1.079
+          },
+          "delivery_latency_ms": {
+            "count": 11420,
+            "min": 139.854248046875,
+            "p50": 1311.5703125,
+            "p95": 2065.765869140625,
+            "p99": 2384.839111328125,
+            "max": 2584.89013671875,
+            "mean": 1246.9696458592723
+          },
+          "output_inserts": 5710,
+          "output_retracts": 5710,
+          "output_rows_per_input_row": 2.0,
+          "observer_error": "consuming input failed: connection pointer is NULL",
+          "quiesce_s": 0.8
+        },
+        {
+          "write": {
+            "target_rows_per_second": 1000,
+            "achieved_rows_per_second": 733.2,
+            "rows_written": 44000,
+            "statements": 880,
+            "batch_rows": 50,
+            "statement_ms": {
+              "count": 880,
+              "min": 52.42013931274414,
+              "p50": 130.02538681030273,
+              "p95": 199.554443359375,
+              "p99": 249.9394416809082,
+              "max": 337.53204345703125,
+              "mean": 134.38027582385322
+            },
+            "errors": [],
+            "error_count": 0
+          },
+          "lag": {
+            "lag_max_ms": 37992.0,
+            "lag_final_ms": 37992.0,
+            "lag_slope_ms_per_s": 859.34,
+            "sample_errors": []
+          },
+          "memory": {
+            "samples": 22,
+            "window_s": 79.56,
+            "environmentd_peak_bytes": 712298496,
+            "environmentd_final_bytes": 529178624,
+            "clusterd_total_peak_bytes": 2385387520,
+            "clusterd_total_final_bytes": 2274467840,
+            "cluster_peak_bytes": 829992960,
+            "cluster_final_bytes": 793501696,
+            "cluster_cpu_seconds": 110.49,
+            "environmentd_cpu_seconds": 35.55,
+            "cluster_cpu_utilization": 1.389
+          },
+          "delivery_latency_ms": {
+            "count": 16900,
+            "min": 7333.1279296875,
+            "p50": 44724.968017578125,
+            "p95": 57265.3134765625,
+            "p99": 57374.357421875,
+            "max": 57375.234130859375,
+            "mean": 45619.31369809483
+          },
+          "output_inserts": 8450,
+          "output_retracts": 8450,
+          "output_rows_per_input_row": 0.384,
+          "observer_error": "consuming input failed: connection pointer is NULL",
+          "quiesce_s": 17.0
+        }
+      ]
+    },
+    {
+      "phase": "view",
+      "variant": "topk_per_workspace",
+      "question": "Reusable permission scope: Top-K per workspace, combined per user later.",
+      "create_statement_s": 0.115,
+      "hydration_s": 7.746,
+      "hydration_timed_out": false,
+      "hydration_memory": {
+        "samples": 6,
+        "window_s": 13.0,
+        "environmentd_peak_bytes": 556171264,
+        "environmentd_final_bytes": 548286464,
+        "clusterd_total_peak_bytes": 2679476224,
+        "clusterd_total_final_bytes": 2248777728,
+        "cluster_peak_bytes": 1183936512,
+        "cluster_final_bytes": 766472192,
+        "cluster_cpu_seconds": 12.83,
+        "environmentd_cpu_seconds": 1.35,
+        "cluster_cpu_utilization": 0.987
+      },
+      "plan": "materialize.feed.topk_per_workspace:\n  With\n    cte l0 =\n      Project (#0{id}) // { arity: 1 }\n        ReadStorage materialize.feed.workspaces // { arity: 2 }\n  Return // { arity: 5 }\n    Project (#0{id}, #2{id}..=#5{title}) // { arity: 5 }\n      Join on=(#0{id} = #1{id}) type=differential // { arity: 6 }\n        ArrangeBy keys=[[#0{id}]] // { arity: 1 }\n          Get l0 // { arity: 1 }\n        ArrangeBy keys=[[#0{id}]] // { arity: 5 }\n          TopK group_by=[#0{id}] order_by=[#3{modified_at} desc nulls_first, #1{id} desc nulls_first] limit=100 exp_group_size=100 // { arity: 5 }\n            Project (#0{id}, #1{id}, #3{author_id}..=#5{title}) // { arity: 5 }\n              Join on=(#0{id} = #2{workspace_id}) type=differential // { arity: 6 }\n                ArrangeBy keys=[[#0{id}]] // { arity: 1 }\n                  Distinct project=[#0{id}] // { arity: 1 }\n                    Get l0 // { arity: 1 }\n                ArrangeBy keys=[[#1{workspace_id}]] // { arity: 5 }\n                  ReadStorage materialize.feed.issues // { arity: 5 }\n\nSource materialize.feed.workspaces\nSource materialize.feed.issues\n\nTarget cluster: feed_bench\n",
+      "plan_topk_inputs": [
+        "Join"
+      ],
+      "topk_reads_base_relation": false,
+      "arrangement": {
+        "records": 4030000,
+        "size_bytes": 144574517,
+        "capacity_bytes": 284572392,
+        "allocations": 583
+      },
+      "output_rows": 1000000,
+      "cold_rehydration_s": 6.747,
+      "cold_rehydration_wall_s": 7.618,
+      "cold_rehydration_memory": {
+        "samples": 5,
+        "window_s": 10.22,
+        "environmentd_peak_bytes": 562003968,
+        "environmentd_final_bytes": 558227456,
+        "clusterd_total_peak_bytes": 2503507968,
+        "clusterd_total_final_bytes": 2198831104,
+        "cluster_peak_bytes": 1018175488,
+        "cluster_final_bytes": 717922304,
+        "cluster_cpu_seconds": 9.2,
+        "environmentd_cpu_seconds": 0.89,
+        "cluster_cpu_utilization": 0.9
+      },
+      "write_load": [
+        {
+          "write": {
+            "target_rows_per_second": 100,
+            "achieved_rows_per_second": 96.1,
+            "rows_written": 5770,
+            "statements": 1154,
+            "batch_rows": 5,
+            "statement_ms": {
+              "count": 1154,
+              "min": 17.574548721313477,
+              "p50": 47.24431037902832,
+              "p95": 82.47590065002441,
+              "p99": 108.59131813049316,
+              "max": 1279.7410488128662,
+              "mean": 53.63287710854251
+            },
+            "errors": [],
+            "error_count": 0
+          },
+          "lag": {
+            "lag_max_ms": 2.0,
+            "lag_final_ms": 1.0,
+            "lag_slope_ms_per_s": -0.009,
+            "sample_errors": []
+          },
+          "memory": {
+            "samples": 24,
+            "window_s": 64.38,
+            "environmentd_peak_bytes": 603136000,
+            "environmentd_final_bytes": 571576320,
+            "clusterd_total_peak_bytes": 2482049024,
+            "clusterd_total_final_bytes": 2237972480,
+            "cluster_peak_bytes": 871686144,
+            "cluster_final_bytes": 699486208,
+            "cluster_cpu_seconds": 33.37,
+            "environmentd_cpu_seconds": 23.33,
+            "cluster_cpu_utilization": 0.518
+          },
+          "delivery_latency_ms": {
+            "count": 11540,
+            "min": 34.11865234375,
+            "p50": 514.111083984375,
+            "p95": 958.08056640625,
+            "p99": 1019.1982421875,
+            "max": 1922.510009765625,
+            "mean": 533.20900976224
+          },
+          "output_inserts": 5770,
+          "output_retracts": 5770,
+          "output_rows_per_input_row": 2.0,
+          "observer_error": "consuming input failed: connection pointer is NULL",
+          "quiesce_s": 0.8
+        },
+        {
+          "write": {
+            "target_rows_per_second": 1000,
+            "achieved_rows_per_second": 888.2,
+            "rows_written": 53350,
+            "statements": 1067,
+            "batch_rows": 50,
+            "statement_ms": {
+              "count": 1067,
+              "min": 33.8895320892334,
+              "p50": 99.3494987487793,
+              "p95": 151.83234214782715,
+              "p99": 182.0657253265381,
+              "max": 219.61331367492676,
+              "mean": 100.8775448732099
+            },
+            "errors": [],
+            "error_count": 0
+          },
+          "lag": {
+            "lag_max_ms": 1.0,
+            "lag_final_ms": 0.0,
+            "lag_slope_ms_per_s": -0.013,
+            "sample_errors": []
+          },
+          "memory": {
+            "samples": 23,
+            "window_s": 65.64,
+            "environmentd_peak_bytes": 629522432,
+            "environmentd_final_bytes": 604934144,
+            "clusterd_total_peak_bytes": 2495377408,
+            "clusterd_total_final_bytes": 2186416128,
+            "cluster_peak_bytes": 884928512,
+            "cluster_final_bytes": 649949184,
+            "cluster_cpu_seconds": 41.41,
+            "environmentd_cpu_seconds": 41.48,
+            "cluster_cpu_utilization": 0.631
+          },
+          "delivery_latency_ms": {
+            "count": 106700,
+            "min": 39.706787109375,
+            "p50": 556.566650390625,
+            "p95": 990.192138671875,
+            "p99": 1035.238525390625,
+            "max": 1195.0029296875,
+            "mean": 574.9536587161177
+          },
+          "output_inserts": 53350,
+          "output_retracts": 53350,
+          "output_rows_per_input_row": 2.0,
+          "observer_error": "consuming input failed: connection pointer is NULL",
+          "quiesce_s": 0.3
+        }
+      ]
+    },
+    {
+      "phase": "view",
+      "variant": "acl_topk_per_user",
+      "question": "Arbitrary issue-level ACL joined before a per-user Top-K, all users in one view.",
+      "create_statement_s": 0.043,
+      "hydration_s": 32.571,
+      "hydration_timed_out": false,
+      "hydration_memory": {
+        "samples": 13,
+        "window_s": 37.11,
+        "environmentd_peak_bytes": 688467968,
+        "environmentd_final_bytes": 670294016,
+        "clusterd_total_peak_bytes": 3771604992,
+        "clusterd_total_final_bytes": 2814652416,
+        "cluster_peak_bytes": 2269777920,
+        "cluster_final_bytes": 1306972160,
+        "cluster_cpu_seconds": 59.63,
+        "environmentd_cpu_seconds": 4.86,
+        "cluster_cpu_utilization": 1.607
+      },
+      "plan": "materialize.feed.acl_topk_per_user:\n  With\n    cte l0 =\n      Project (#0{id}) // { arity: 1 }\n        ReadStorage materialize.feed.users // { arity: 2 }\n  Return // { arity: 3 }\n    Project (#0{id}, #2{issue_id}, #3{modified_at}) // { arity: 3 }\n      Join on=(#0{id} = #1{id}) type=differential // { arity: 4 }\n        ArrangeBy keys=[[#0{id}]] // { arity: 1 }\n          Get l0 // { arity: 1 }\n        ArrangeBy keys=[[#0{id}]] // { arity: 3 }\n          TopK group_by=[#0{id}] order_by=[#2{modified_at} desc nulls_first, #1{issue_id} desc nulls_first] limit=100 exp_group_size=500 // { arity: 3 }\n            Project (#0{id}, #1{issue_id}, #4{modified_at}) // { arity: 3 }\n              Join on=(#0{id} = #2{user_id} AND #1{issue_id} = #3{id}) type=delta // { arity: 5 }\n                ArrangeBy keys=[[#0{id}]] // { arity: 1 }\n                  Distinct project=[#0{id}] // { arity: 1 }\n                    Get l0 // { arity: 1 }\n                ArrangeBy keys=[[#0{issue_id}], [#1{user_id}]] // { arity: 2 }\n                  ReadStorage materialize.feed.issue_acl // { arity: 2 }\n                ArrangeBy keys=[[#0{id}]] // { arity: 2 }\n                  Project (#0{id}, #3{modified_at}) // { arity: 2 }\n                    ReadStorage materialize.feed.issues // { arity: 5 }\n\nSource materialize.feed.users\nSource materialize.feed.issues\nSource materialize.feed.issue_acl\n\nTarget cluster: feed_bench\n",
+      "plan_topk_inputs": [
+        "Join"
+      ],
+      "topk_reads_base_relation": false,
+      "arrangement": {
+        "records": 31030000,
+        "size_bytes": 519845299,
+        "capacity_bytes": 990801736,
+        "allocations": 663
+      },
+      "output_rows": 1000000,
+      "cold_rehydration_s": 30.358,
+      "cold_rehydration_wall_s": 31.435,
+      "cold_rehydration_memory": {
+        "samples": 12,
+        "window_s": 36.14,
+        "environmentd_peak_bytes": 689713152,
+        "environmentd_final_bytes": 628547584,
+        "clusterd_total_peak_bytes": 3576643584,
+        "clusterd_total_final_bytes": 2837274624,
+        "cluster_peak_bytes": 2067824640,
+        "cluster_final_bytes": 1329569792,
+        "cluster_cpu_seconds": 0.0,
+        "environmentd_cpu_seconds": 4.56,
+        "cluster_cpu_utilization": 0.0
+      },
+      "write_load": [
+        {
+          "write": {
+            "target_rows_per_second": 100,
+            "achieved_rows_per_second": 95.2,
+            "rows_written": 5715,
+            "statements": 1143,
+            "batch_rows": 5,
+            "statement_ms": {
+              "count": 1143,
+              "min": 17.987966537475586,
+              "p50": 52.90055274963379,
+              "p95": 100.49748420715332,
+              "p99": 134.9964141845703,
+              "max": 1412.7271175384521,
+              "mean": 60.41949961337726
+            },
+            "errors": [],
+            "error_count": 0
+          },
+          "lag": {
+            "lag_max_ms": 983.0,
+            "lag_final_ms": 1.0,
+            "lag_slope_ms_per_s": 5.745,
+            "sample_errors": []
+          },
+          "memory": {
+            "samples": 21,
+            "window_s": 63.26,
+            "environmentd_peak_bytes": 681926656,
+            "environmentd_final_bytes": 635019264,
+            "clusterd_total_peak_bytes": 3024080896,
+            "clusterd_total_final_bytes": 2747650048,
+            "cluster_peak_bytes": 1387978752,
+            "cluster_final_bytes": 1195782144,
+            "cluster_cpu_seconds": 45.38,
+            "environmentd_cpu_seconds": 22.99,
+            "cluster_cpu_utilization": 0.717
+          },
+          "delivery_latency_ms": {
+            "count": 57150,
+            "min": 37.5859375,
+            "p50": 573.5361328125,
+            "p95": 1085.62939453125,
+            "p99": 1168.06396484375,
+            "max": 2254.78369140625,
+            "mean": 595.8547404889819
+          },
+          "output_inserts": 28575,
+          "output_retracts": 28575,
+          "output_rows_per_input_row": 10.0,
+          "observer_error": "consuming input failed: connection pointer is NULL",
+          "quiesce_s": 0.4
+        },
+        {
+          "write": {
+            "target_rows_per_second": 1000,
+            "achieved_rows_per_second": 705.5,
+            "rows_written": 42400,
+            "statements": 848,
+            "batch_rows": 50,
+            "statement_ms": {
+              "count": 848,
+              "min": 61.913490295410156,
+              "p50": 134.58728790283203,
+              "p95": 207.10515975952148,
+              "p99": 259.0172290802002,
+              "max": 358.08396339416504,
+              "mean": 140.45072023598652
+            },
+            "errors": [],
+            "error_count": 0
+          },
+          "lag": {
+            "lag_max_ms": 17994.0,
+            "lag_final_ms": 17994.0,
+            "lag_slope_ms_per_s": 435.936,
+            "sample_errors": []
+          },
+          "memory": {
+            "samples": 19,
+            "window_s": 67.17,
+            "environmentd_peak_bytes": 706375680,
+            "environmentd_final_bytes": 643067904,
+            "clusterd_total_peak_bytes": 2964480000,
+            "clusterd_total_final_bytes": 2895155200,
+            "cluster_peak_bytes": 1347952640,
+            "cluster_final_bytes": 1347952640,
+            "cluster_cpu_seconds": 89.87,
+            "environmentd_cpu_seconds": 34.05,
+            "cluster_cpu_utilization": 1.338
+          },
+          "delivery_latency_ms": {
+            "count": 424000,
+            "min": 739.272216796875,
+            "p50": 15820.888427734375,
+            "p95": 23912.050537109375,
+            "p99": 25361.89111328125,
+            "max": 25860.776611328125,
+            "mean": 15623.704188588845
+          },
+          "output_inserts": 212000,
+          "output_retracts": 212000,
+          "output_rows_per_input_row": 10.0,
+          "observer_error": "consuming input failed: connection pointer is NULL",
+          "quiesce_s": 1.6
+        }
+      ]
+    },
+    {
+      "phase": "view",
+      "variant": "enrich_then_topk",
+      "question": "Deliberately bad control: enrich the whole population, then rank.",
+      "create_statement_s": 0.063,
+      "hydration_s": 20.407,
+      "hydration_timed_out": false,
+      "hydration_memory": {
+        "samples": 8,
+        "window_s": 22.94,
+        "environmentd_peak_bytes": 727244800,
+        "environmentd_final_bytes": 650739712,
+        "clusterd_total_peak_bytes": 3160731648,
+        "clusterd_total_final_bytes": 2823798784,
+        "cluster_peak_bytes": 1641627648,
+        "cluster_final_bytes": 1297661952,
+        "cluster_cpu_seconds": 33.51,
+        "environmentd_cpu_seconds": 2.6,
+        "cluster_cpu_utilization": 1.46
+      },
+      "plan": "materialize.feed.enrich_then_topk:\n  With\n    cte l0 =\n      Project (#0{id}, #1{workspace_id}, #3{modified_at}, #4{title}, #6{name}) // { arity: 5 }\n        Join on=(#2{author_id} = #5{id}) type=differential // { arity: 7 }\n          ArrangeBy keys=[[#2{author_id}]] // { arity: 5 }\n            ReadStorage materialize.feed.issues // { arity: 5 }\n          ArrangeBy keys=[[#0{id}]] // { arity: 2 }\n            ReadStorage materialize.feed.authors // { arity: 2 }\n    cte l1 =\n      Project (#0{id}..=#4{name}, #6{string_agg}) // { arity: 6 }\n        Join on=(#0{id} = #5{issue_id}) type=differential // { arity: 7 }\n          ArrangeBy keys=[[#0{id}]] // { arity: 5 }\n            Get l0 // { arity: 5 }\n          ArrangeBy keys=[[#0{issue_id}]] // { arity: 2 }\n            Reduce group_by=[#0{issue_id}] aggregates=[string_agg[order_by=[]](row(row(#1{name}, \",\")))] // { arity: 2 }\n              Project (#0{issue_id}, #3{name}) // { arity: 2 }\n                Join on=(#1{tag_id} = #2{id}) type=differential // { arity: 4 }\n                  ArrangeBy keys=[[#1{tag_id}]] // { arity: 2 }\n                    ReadStorage materialize.feed.issue_tags // { arity: 2 }\n                  ArrangeBy keys=[[#0{id}]] // { arity: 2 }\n                    ReadStorage materialize.feed.tags // { arity: 2 }\n  Return // { arity: 6 }\n    TopK order_by=[#2{modified_at} desc nulls_first, #0{id} desc nulls_first] limit=100 exp_group_size=1000000 // { arity: 6 }\n      Union // { arity: 6 }\n        Map (null) // { arity: 6 }\n          Union // { arity: 5 }\n            Negate // { arity: 5 }\n              Project (#0{id}..=#4{name}) // { arity: 5 }\n                Get l1 // { arity: 6 }\n            Get l0 // { arity: 5 }\n        Get l1 // { arity: 6 }\n\nSource materialize.feed.authors\nSource materialize.feed.tags\nSource materialize.feed.issues\nSource materialize.feed.issue_tags\n\nTarget cluster: feed_bench\n",
+      "plan_topk_inputs": [
+        "Union"
+      ],
+      "topk_reads_base_relation": false,
+      "arrangement": {
+        "records": 16537200,
+        "size_bytes": 578744656,
+        "capacity_bytes": 1123630767,
+        "allocations": 1759
+      },
+      "output_rows": 100,
+      "cold_rehydration_s": 21.755,
+      "cold_rehydration_wall_s": 23.093,
+      "cold_rehydration_memory": {
+        "samples": 10,
+        "window_s": 25.82,
+        "environmentd_peak_bytes": 679186432,
+        "environmentd_final_bytes": 639115264,
+        "clusterd_total_peak_bytes": 3076059136,
+        "clusterd_total_final_bytes": 2610323456,
+        "cluster_peak_bytes": 1541976064,
+        "cluster_final_bytes": 1081937920,
+        "cluster_cpu_seconds": 32.86,
+        "environmentd_cpu_seconds": 3.18,
+        "cluster_cpu_utilization": 1.273
+      },
+      "write_load": [
+        {
+          "write": {
+            "target_rows_per_second": 100,
+            "achieved_rows_per_second": 94.4,
+            "rows_written": 5670,
+            "statements": 1134,
+            "batch_rows": 5,
+            "statement_ms": {
+              "count": 1134,
+              "min": 20.864248275756836,
+              "p50": 61.24067306518555,
+              "p95": 119.78626251220703,
+              "p99": 205.17253875732422,
+              "max": 1401.6284942626953,
+              "mean": 70.26266042517607
+            },
+            "errors": [],
+            "error_count": 0
+          },
+          "lag": {
+            "lag_max_ms": 9.0,
+            "lag_final_ms": 4.0,
+            "lag_slope_ms_per_s": 0.017,
+            "sample_errors": []
+          },
+          "memory": {
+            "samples": 20,
+            "window_s": 64.7,
+            "environmentd_peak_bytes": 695128064,
+            "environmentd_final_bytes": 672690176,
+            "clusterd_total_peak_bytes": 2998153216,
+            "clusterd_total_final_bytes": 2713182208,
+            "cluster_peak_bytes": 1346891776,
+            "cluster_final_bytes": 1161420800,
+            "cluster_cpu_seconds": 59.29,
+            "environmentd_cpu_seconds": 23.32,
+            "cluster_cpu_utilization": 0.916
+          },
+          "delivery_latency_ms": {
+            "count": 11340,
+            "min": 136.48779296875,
+            "p50": 740.350830078125,
+            "p95": 1326.109619140625,
+            "p99": 1499.978271484375,
+            "max": 1671.3642578125,
+            "mean": 770.3729381097057
+          },
+          "output_inserts": 5670,
+          "output_retracts": 5670,
+          "output_rows_per_input_row": 2.0,
+          "observer_error": "consuming input failed: connection pointer is NULL",
+          "quiesce_s": 0.4
+        },
+        {
+          "write": {
+            "target_rows_per_second": 1000,
+            "achieved_rows_per_second": 730.7,
+            "rows_written": 43900,
+            "statements": 878,
+            "batch_rows": 50,
+            "statement_ms": {
+              "count": 878,
+              "min": 58.48288536071777,
+              "p50": 130.60665130615234,
+              "p95": 197.81923294067383,
+              "p99": 229.4917106628418,
+              "max": 278.9123058319092,
+              "mean": 135.6051318466256
+            },
+            "errors": [],
+            "error_count": 0
+          },
+          "lag": {
+            "lag_max_ms": 25897.0,
+            "lag_final_ms": 25897.0,
+            "lag_slope_ms_per_s": 631.186,
+            "sample_errors": []
+          },
+          "memory": {
+            "samples": 23,
+            "window_s": 79.15,
+            "environmentd_peak_bytes": 720748544,
+            "environmentd_final_bytes": 656408576,
+            "clusterd_total_peak_bytes": 2941259776,
+            "clusterd_total_final_bytes": 2740109312,
+            "cluster_peak_bytes": 1298976768,
+            "cluster_final_bytes": 1196892160,
+            "cluster_cpu_seconds": 108.57,
+            "environmentd_cpu_seconds": 36.11,
+            "cluster_cpu_utilization": 1.372
+          },
+          "delivery_latency_ms": {
+            "count": 42000,
+            "min": 932.373779296875,
+            "p50": 32216.648681640625,
+            "p95": 44795.83203125,
+            "p99": 45779.217529296875,
+            "max": 45781.906982421875,
+            "mean": 29353.298028663274
+          },
+          "output_inserts": 21000,
+          "output_retracts": 21000,
+          "output_rows_per_input_row": 0.957,
+          "observer_error": "consuming input failed: connection pointer is NULL",
+          "quiesce_s": 14.5
+        }
+      ]
+    }
+  ],
+  "dataset": {
+    "timings_s": {
+      "authors": 0.331,
+      "tags": 0.022,
+      "workspaces": 0.072,
+      "users": 0.071,
+      "issues": 6.121,
+      "issue_tags": 15.508,
+      "workspace_memberships": 0.845,
+      "issue_acl": 16.286,
+      "issues_by_id index": 0.04
+    },
+    "total_s": 39.77
+  }
+}
