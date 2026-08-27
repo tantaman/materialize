@@ -48,6 +48,7 @@ import psycopg
 
 from materialize.mzcompose.composition import Composition, WorkflowArgumentParser
 from materialize.mzcompose.services.materialized import Materialized
+from materialize.ui import UIError
 
 SCHEMA = "feed"
 # Cluster holding the maintained views and the subscriber dataflows under
@@ -339,6 +340,48 @@ def load_dataset(mz: Mz, scale: Scale, chunk: int) -> dict[str, Any]:
         ),
     )
     return timings
+
+
+def verify_dataset(mz: Mz, scale: Scale) -> dict[str, int]:
+    """Check a reused dataset against the requested scale, raising on drift.
+
+    `--skip-load` trusts whatever is already in the schema. A dataset left
+    behind by a run at a different scale silently rescales every query built
+    from `Scale`: group-size hints, the workspace a subscriber filters on, the
+    user it personalizes for. The measurements that come out look like
+    findings rather than like a mistake, so refuse to produce them.
+    """
+    expected = {
+        "issues": scale.issues,
+        "authors": scale.authors,
+        "tags": scale.tags,
+        "workspaces": scale.workspaces,
+        "users": scale.users,
+        "issue_tags": scale.issues * scale.tags_per_issue,
+        "issue_acl": scale.issues * scale.acl_per_issue,
+    }
+    counts = {}
+    for table in expected:
+        try:
+            counts[table] = int(
+                mz.scalar(f"SELECT count(*) FROM {SCHEMA}.{table}", WRITER_CLUSTER)
+            )
+        except Exception as e:
+            raise UIError(
+                f"cannot read {SCHEMA}.{table}: {e}."
+                " Drop --skip-load to build the dataset."
+            )
+    drift = {t: (counts[t], n) for t, n in expected.items() if counts[t] != n}
+    if drift:
+        detail = ", ".join(
+            f"{t} has {got} rows, expected {want}" for t, (got, want) in drift.items()
+        )
+        raise UIError(
+            f"the dataset in schema {SCHEMA} does not match the requested"
+            f" scale: {detail}. Drop --skip-load to rebuild it, or pass the"
+            " scale flags the existing dataset was built with."
+        )
+    return counts
 
 
 # ---------------------------------------------------------------------------
@@ -1729,6 +1772,9 @@ def workflow_default(c: Composition, parser: WorkflowArgumentParser) -> None:
         results["dataset"]["total_s"] = round(time.time() - load_start, 2)
         print(f"  total {results['dataset']['total_s']}s")
         flush()
+    else:
+        print("--- verifying the existing dataset")
+        results["dataset"] = {"reused": verify_dataset(mz, scale)}
 
     if "view" in args.phases:
         for key in args.variants:
