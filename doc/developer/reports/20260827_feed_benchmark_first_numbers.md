@@ -175,6 +175,59 @@ Anyone reading the candidate-reduction argument — maintain K per scope, union
 the user's scopes, rank the at-most `K × scopes` candidates — should check
 that ratio before believing a per-scope Top-K is buying anything.
 
+## Results — how hydration scales
+
+The numbers above are one dataset size. Hydration is paid again on every
+replica restart, cluster resize, and upgrade, so its slope matters more than
+its value at any one point. Two variants, five sizes, with `authors` and
+`tags` held fixed so the only thing growing is the feed's own input
+(`issue_tags` grows with it at five per issue).
+
+| issues | `topk_ids` hydrate | restart | arrangement | `topk_then_enrich` hydrate | restart | arrangement |
+|---|---|---|---|---|---|---|
+| 250,000 | 1.7 s | 1.9 s | 17 MiB | 3.8 s | 3.7 s | 57 MiB |
+| 500,000 | 4.0 s | 3.7 s | 32 MiB | 6.7 s | 5.8 s | 107 MiB |
+| 1,000,000 | 5.1 s | 6.1 s | 56 MiB | 13.1 s | 12.8 s | 197 MiB |
+| 2,000,000 | 13.6 s | 11.5 s | 145 MiB | 31.0 s | 27.9 s | 460 MiB |
+| 4,000,000 | 22.0 s | 22.8 s | 275 MiB | 69.8 s | 67.3 s | 899 MiB |
+
+A power-law fit over the 16× range gives `topk_ids` an exponent of **0.92**
+and `topk_then_enrich` **1.06**. Both are linear within the noise of a shared
+four-core box. There is no hidden blowup in the Top-K hierarchy: per issue,
+hydration costs a roughly constant 5-8 µs for the bare Top-K and 13-17 µs with
+the enrichment joins, at every size measured. Arrangement bytes are linear to
+three digits (17 → 275 MiB and 57 → 899 MiB, against a 16× data increase).
+
+Extrapolating the enriched fit: **~171 s at 10M issues**, ~33 min at 100M. The
+first is a mild extrapolation and I would believe it to within a factor; the
+second is a fit over a 16× range stretched 25× further and should be read as
+"tens of minutes", not as a number.
+
+Restart tracks first hydration at every size (22.0 vs 22.8 s, 69.8 vs 67.3 s).
+Whatever it costs to build, it costs that again every time a replica comes
+back.
+
+### Hydration needs several times the steady-state memory
+
+| issues | peak during hydration | idle after | transient | ratio |
+|---|---|---|---|---|
+| 250,000 | 600 MiB | 450 MiB | 150 MiB | 1.3× |
+| 500,000 | 1036 MiB | 597 MiB | 438 MiB | 1.7× |
+| 1,000,000 | 1686 MiB | 724 MiB | 961 MiB | 2.3× |
+| 2,000,000 | 3369 MiB | 1017 MiB | 2352 MiB | 3.3× |
+| 4,000,000 | 5914 MiB | 1499 MiB | 4416 MiB | 3.9× |
+
+`topk_then_enrich`, peak and steady memory of the cluster during and after
+hydration. The transient grows at least as fast as the data while the steady
+footprint grows more slowly (a fixed ~300 MiB of cluster overhead washing
+out), so the gap widens: at 4M issues, building the view needs about four
+times the memory holding it does.
+
+That is the number to size a replica against, and it is not the number
+`mz_dataflow_arrangement_sizes` reports once things settle. It also compounds
+with restarts: a replica that dies under memory pressure needs *more* memory
+to come back than it was using when it died.
+
 ## Results — many subscribers
 
 The subscription sweep ran on a second dataset, identical except for 1,000
@@ -306,9 +359,12 @@ change to the harness.
 
 ## Answering the two questions
 
-**Can one cluster cheaply maintain the shared feed?** Yes, at this scale. A
-million issues, enriched with author and tags, ranked to a top 100, hydrates
-in 11.6 s and idles at 885 MiB with the Top-K written first. It absorbs 100
+**Can one cluster cheaply maintain the shared feed?** Yes, at this scale, and
+the cost scales predictably: hydration is linear in the input at 13-17 µs per
+issue for the enriched feed, so a million issues take 13 s and ten million
+extrapolate to about three minutes. A million issues, enriched with author and
+tags, ranked to a top 100, hydrates in 11.6 s and idles at 885 MiB with the
+Top-K written first. It absorbs 100
 writes/s with 16 ms of lag and hands each change to a subscriber in about a
 second, of which half is the timestamp interval. It does not absorb 1000
 writes/s on four cores, and this box could not produce much more than 750
@@ -350,6 +406,9 @@ watch the feed's own materialization lag rather than the subscribers'.
 - Rerun on hardware where the write generator is not competing with the
   dataflow layer for four cores, to find where a single shared feed actually
   stops keeping up.
+- Extend the hydration sweep past 4M issues on a machine that can hold it, to
+  check whether the linear fit survives another order of magnitude, and
+  measure hydration against replica size to see how much of it parallelizes.
 - Point the write load at the workspaces and users the subscriber fleet is
   watching, so filtered and personalized forms produce enough delivered rows
   to have meaningful latency percentiles.
@@ -370,5 +429,7 @@ watch the feed's own materialization lag rather than the subscribers'.
   [`subscription_phase.json`](./static/20260827_feed_benchmark_first_numbers/subscription_phase.json)
   (unindexed serving cluster), and
   [`subscription_phase_indexed.json`](./static/20260827_feed_benchmark_first_numbers/subscription_phase_indexed.json).
+  The hydration sweep is `hydration_scaling_<issues>.json` in the same
+  directory.
   Render either as the tables above with
   `bin/mzcompose --find feed-benchmark run default --summarize <file>`.
